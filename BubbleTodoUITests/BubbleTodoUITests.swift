@@ -15,10 +15,49 @@ final class BubbleTodoUITests: XCTestCase {
             startButton.tap()
         }
 
-        XCTAssertTrue(
-            app.staticTexts["泡泡待办"].waitForExistence(timeout: 5),
-            "App should reach the main timeline after onboarding."
-        )
+        XCTAssertTrue(app.staticTexts["泡泡待办"].waitForExistence(timeout: 5),
+                      "App should reach the main timeline after onboarding.")
+    }
+
+    @MainActor
+    func testDarkModeSwipeDeleteAndUndoRestoresItem() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-uiUserInterfaceStyle", "Dark",
+            "-AppleLanguages", "(zh-Hans)",
+            "-AppleLocale", "zh_CN"
+        ]
+        app.launch()
+
+        let startButton = app.buttons["开始整理"]
+        if startButton.waitForExistence(timeout: 2) {
+            startButton.tap()
+        }
+
+        XCTAssertTrue(app.staticTexts["泡泡待办"].waitForExistence(timeout: 5))
+
+        if app.buttons["手动新建一条"].exists {
+            app.buttons["手动新建一条"].tap()
+        } else {
+            app.buttons["手动新建"].tap()
+        }
+
+        let titleField = app.textFields["要做什么？"]
+        XCTAssertTrue(titleField.waitForExistence(timeout: 3))
+        titleField.tap()
+        titleField.typeText("测试滑动删除恢复")
+        app.buttons["保存待办"].tap()
+
+        let createdText = app.staticTexts["测试滑动删除恢复"]
+        XCTAssertTrue(createdText.waitForExistence(timeout: 5))
+        createdText.swipeLeft()
+        if app.buttons["删除"].waitForExistence(timeout: 1) {
+            app.buttons["删除"].tap()
+        }
+
+        XCTAssertTrue(app.staticTexts["已删除待办"].waitForExistence(timeout: 3))
+        app.buttons["撤销"].tap()
+        XCTAssertTrue(app.staticTexts["测试滑动删除恢复"].waitForExistence(timeout: 3))
     }
 
     @MainActor

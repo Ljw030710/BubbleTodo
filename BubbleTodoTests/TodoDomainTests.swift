@@ -54,6 +54,10 @@ final class TodoDomainTests: XCTestCase {
     }
 
     func testOCRFallbackIgnoresChatChromeAndJoinsWrappedAction() async throws {
+        let anchor = try XCTUnwrap(calendar.date(from: DateComponents(
+            calendar: calendar, timeZone: calendar.timeZone,
+            year: 2026, month: 7, day: 19, hour: 10
+        )))
         let ocrText = """
         <
         产品项目群
@@ -63,13 +67,107 @@ final class TodoDomainTests: XCTestCase {
         输入消息
         """
 
-        let result = try await TodoExtractionService().extract(ocrText: ocrText)
+        let result = try await TodoExtractionService().extract(
+            ocrText: ocrText,
+            conversationAnchorDate: anchor
+        )
 
         XCTAssertTrue(result.usedFallback)
-        XCTAssertEqual(
-            result.drafts.first?.title,
-            "7月21日下午两点半，先把评审材料发群里。"
+        XCTAssertEqual(result.drafts.first?.title, "先把评审材料发群里。")
+        XCTAssertEqual(result.drafts.first?.dueDay, "2026-07-21")
+        XCTAssertEqual(result.drafts.first?.dueTimeMinutes, 14 * 60 + 30)
+    }
+
+    func testChineseDateParserExtractsRelativeWeekdayAndExplicitDateTime() throws {
+        let anchor = try XCTUnwrap(calendar.date(from: DateComponents(
+            calendar: calendar, timeZone: calendar.timeZone,
+            year: 2026, month: 7, day: 18, hour: 12
+        )))
+        let parser = ChineseDateParser(now: anchor, calendar: calendar)
+
+        let tomorrowMeeting = parser.parse("明天下午3点开会")
+        XCTAssertEqual(tomorrowMeeting.day, "2026-07-19")
+        XCTAssertEqual(tomorrowMeeting.minutes, 15 * 60)
+        XCTAssertEqual(tomorrowMeeting.cleaned, "开会")
+
+        let nextMonday = parser.parse("下周一前提交材料")
+        XCTAssertEqual(nextMonday.day, "2026-07-20")
+        XCTAssertNil(nextMonday.minutes)
+        XCTAssertEqual(nextMonday.cleaned, "提交材料")
+
+        let explicitDate = parser.parse("7月21日下午两点半发群里")
+        XCTAssertEqual(explicitDate.day, "2026-07-21")
+        XCTAssertEqual(explicitDate.minutes, 14 * 60 + 30)
+        XCTAssertEqual(explicitDate.cleaned, "发群里")
+
+        let isolatedTime = parser.parse("下午3点开会")
+        XCTAssertNil(isolatedTime.day)
+        XCTAssertNil(isolatedTime.minutes)
+        XCTAssertEqual(isolatedTime.cleaned, "下午3点开会")
+    }
+
+    func testFallbackJoinsForwardWrappedWeekdayTimePhrase() async throws {
+        let anchor = try XCTUnwrap(calendar.date(from: DateComponents(
+            calendar: calendar, timeZone: calendar.timeZone,
+            year: 2026, month: 7, day: 18, hour: 12
+        )))
+        let ocrText = """
+        记得提交全链路验收材料，周一下
+        午三点前
+        """
+
+        let result = try await TodoExtractionService().extract(
+            ocrText: ocrText,
+            conversationAnchorDate: anchor
         )
+
+        XCTAssertTrue(result.usedFallback)
+        XCTAssertEqual(result.drafts.first?.title, "记得提交全链路验收材料")
+        XCTAssertEqual(result.drafts.first?.dueDay, "2026-07-20")
+        XCTAssertEqual(result.drafts.first?.dueTimeMinutes, 15 * 60)
+    }
+
+    func testModelManifestAcceptsExpandedOcrLimitAndMinorContractVersion() throws {
+        let validJSON = """
+        {
+          "model_name": "TodoExtractor",
+          "model_version": "1.2.0",
+          "input_contract_version": "1.1.0",
+          "output_contract_version": "1.2.0",
+          "maximum_ocr_characters": 12000,
+          "maximum_image_count": 2,
+          "input_features": { "request_text": "prompt" },
+          "output_features": { "json_text": "response" }
+        }
+        """
+        let manifest = try ModelResourceLoader.loadManifest(from: Data(validJSON.utf8))
+        XCTAssertEqual(manifest.maximumOcrCharacters, 12_000)
+        XCTAssertEqual(manifest.maximumImageCount, 2)
+
+        let invalidJSON = validJSON.replacingOccurrences(of: "12000", with: "50000")
+        XCTAssertThrowsError(try ModelResourceLoader.loadManifest(from: Data(invalidJSON.utf8)))
+    }
+
+    func testVisionOCRPropagatesTaskCancellation() async throws {
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        let context = try XCTUnwrap(CGContext(
+            data: nil, width: 16, height: 16, bitsPerComponent: 8, bytesPerRow: 64,
+            space: colorSpace, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        ))
+        let cgImage = try XCTUnwrap(context.makeImage())
+        let service = VisionOCRService()
+
+        let task = Task {
+            try await service.recognizeText(in: cgImage)
+        }
+        task.cancel()
+
+        do {
+            _ = try await task.value
+            XCTFail("Cancelled OCR task must throw CancellationError")
+        } catch is CancellationError {
+            // Expected
+        }
     }
 
     func testFallbackReturnsEmptyWhenNoActionFound() async throws {

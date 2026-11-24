@@ -1,5 +1,22 @@
 # 工程验证记录
 
+## 2026 年 11 月 24 日：建议改项与清理项（6、8–13）修改验证及真机待办（14）
+
+- 降级中文日期/时间解析：新增 `ChineseDateParser`（支持年月日、`M月D日`、今天/明天/后天、周X/下周X、中文数字钟点与孤立时间保护），并在 `TodoExtractionService` 增加跨行前向断句拼接（修复如“周一下\n午三点前”截断）。
+- 时间轴滑动操作与删除撤销：将 `TimelineView` 升级为 `List` + `.swipeActions`（左滑删除、右滑完成）+ VoiceOver 无障碍删除动作，并增加 4 秒内可恢复的“已删除待办 · 撤销”底部提示。
+- Vision OCR 后台化与可取消：`VisionOCRService` 将 `VNImageRequestHandler` 移出 Swift 并发协作线程池，支持 `withTaskCancellationHandler` 即时调用 `request.cancel()`。
+- 模型清单校验放宽：`ModelResourceLoader` 支持 `1.x` 协议次版本演进与 `1...20_000` 字符范围，并与 `VisionOCRService` 共享上限。
+- 严格并发与 Swift 6：全工程 3 个 Target 均开启 `SWIFT_STRICT_CONCURRENCY = complete` 并升级为 `SWIFT_VERSION = 6.0`，零并发警告。
+- 深色模式与本地化：新增 10 组深浅自适应 Color Set（区分普通文本 `BubbleInk` 与亮黄底深色文本 `BubbleOnYellow`），移除全部 `.preferredColorScheme(.light)` 锁定，日期显示跟随当前 Locale 并接入 `Localizable.xcstrings`。
+- 资源与旧代码清理：删除重复历史展示图目录与过时的 `welcome-preview.png`，移除未发布旧版 `pending-import.json` 迁移逻辑。
+- 验证结果（iPhone 17 Pro 模拟器，iOS 26.5）：**24 项单元测试全部通过**；**6 项 UI 自动化测试全部通过**（含深色模式启动、左滑删除与一键撤销恢复）；Swift 6 通用 iOS Release 构建（含 `-validate-for-store`）通过。
+- 上架前待补真机验收清单（第 14 项）：
+  - [ ] 真机系统快捷指令传图（含操作按钮 / 轻点背面触发）
+  - [ ] 锁屏与后台状态下运行快捷指令
+  - [ ] 确认页保存 / 放弃 / 中途杀进程后的真机队列恢复
+  - [ ] 本地到期通知在真机锁屏准时触达
+  - [ ] 真实 `TodoExtractor.mlpackage` 的准确率、推理耗时、内存峰值与真机温升
+
 ## 2026 年 11 月 24 日：必改项（1–5）与本地到期提醒（7）修改验证
 
 - 建立 Git 初始提交基线（`chore: initial baseline`），后续每项功能独立提交。
