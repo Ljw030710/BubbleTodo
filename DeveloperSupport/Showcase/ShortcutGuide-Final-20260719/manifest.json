@@ -1,0 +1,26 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "D8B0EA0C-FEF5-4725-BD40-4136786EC16B",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "DEA7D997-ED6B-4189-AAAA-93FE33C24926.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "快捷指令完整流程-下_0_6EAE0EB6-5C2E-4E93-8A0E-EE588E93819F.png",
+        "timestamp" : 1784420200.717
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "D8B0EA0C-FEF5-4725-BD40-4136786EC16B",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "204BB150-F775-4962-99CB-A25D0FD9734F.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "快捷指令完整流程-上_0_C99E2DD5-1866-44D6-BFE9-E38F2B81411D.png",
+        "timestamp" : 1784420197.012
+      }
+    ],
+    "testIdentifier" : "BubbleTodoUITests/testShortcutGuideIsReachable()",
+    "testIdentifierURL" : "test://com.apple.xcode/BubbleTodo/BubbleTodoUITests/BubbleTodoUITests/testShortcutGuideIsReachable"
+  }
+]

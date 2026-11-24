@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bubbletodo.local/contracts/model-input-1.0.0.schema.json",
+  "title": "BubbleTodo model input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "conversation_anchor_datetime",
+    "anchor_source",
+    "anchor_reliable",
+    "imported_at",
+    "timezone",
+    "locale",
+    "image_count",
+    "ocr_text"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "anchor_reliable": {
+            "const": true
+          }
+        },
+        "required": [
+          "anchor_reliable"
+        ]
+      },
+      "then": {
+        "properties": {
+          "anchor_source": {
+            "enum": [
+              "visible_chat_timestamp",
+              "user_confirmed"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "conversation_anchor_datetime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "anchor_source": {
+      "type": "string",
+      "enum": [
+        "visible_chat_timestamp",
+        "user_confirmed",
+        "photo_creation_metadata",
+        "imported_at_fallback"
+      ]
+    },
+    "anchor_reliable": {
+      "type": "boolean"
+    },
+    "imported_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "timezone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "locale": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 32
+    },
+    "image_count": {
+      "const": 1
+    },
+    "ocr_text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 6000
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "contract_version": "1.0.0",
+  "conversation_anchor_datetime": "2026-07-12T10:22:00+08:00",
+  "anchor_source": "visible_chat_timestamp",
+  "anchor_reliable": true,
+  "imported_at": "2026-07-17T11:00:00+08:00",
+  "timezone": "Asia/Shanghai",
+  "locale": "zh-Hans-CN",
+  "image_count": 1,
+  "ocr_text": "[截图 1]\n[聊天日期] 2026年7月12日 星期日\n小林 10:15 明天下午的电影我可能去不了了，临时要陪家里人看医生。\n阿哲 10:17 没事，那我先把票退了。要不要改到下周？\n小林 10:19 下周六下午可以，还是看那部，场次晚一点吧。\n阿哲 10:21 那就下周六五点，我周三看到排片后再买。\n小林 10:22 好，今天这场就取消，下周六见。"
+}

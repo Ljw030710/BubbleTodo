@@ -1,0 +1,262 @@
+import XCTest
+import SwiftData
+@testable import BubbleTodo
+
+final class TodoDomainTests: XCTestCase {
+    private enum TestError: Error {
+        case unavailable
+    }
+
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 8 * 60 * 60)!
+        calendar.locale = Locale(identifier: "zh-Hans-CN")
+        return calendar
+    }
+
+    func testDayStringRoundTripsWithFixedCalendar() throws {
+        let components = DateComponents(
+            calendar: calendar,
+            timeZone: calendar.timeZone,
+            year: 2026,
+            month: 7,
+            day: 18,
+            hour: 17
+        )
+        let date = try XCTUnwrap(calendar.date(from: components))
+
+        XCTAssertEqual(TodoDate.dayString(from: date, calendar: calendar), "2026-07-18")
+        XCTAssertNotNil(TodoDate.date(from: "2026-07-18", calendar: calendar))
+    }
+
+    func testStrictModelOutputDecoderAcceptsCalendarDraft() throws {
+        let json = #"{"items":[{"title":"确认排片并购买电影票","date":"2026-07-18","time":"17:00","note":"周三看到排片后购买"}]}"#
+
+        let drafts = try StrictModelOutputDecoder.decode(Data(json.utf8), modelVersion: "test-1")
+
+        XCTAssertEqual(drafts.count, 1)
+        XCTAssertEqual(drafts[0].title, "确认排片并购买电影票")
+        XCTAssertEqual(drafts[0].dueDay, "2026-07-18")
+        XCTAssertEqual(drafts[0].dueTimeMinutes, 17 * 60)
+        XCTAssertEqual(drafts[0].modelVersion, "test-1")
+    }
+
+    func testStrictModelOutputDecoderRejectsUnknownKeys() {
+        let json = #"{"items":[{"title":"买票","date":null,"time":null,"note":null,"owner":"阿哲"}]}"#
+
+        XCTAssertThrowsError(
+            try StrictModelOutputDecoder.decode(Data(json.utf8), modelVersion: "test-1")
+        ) { error in
+            guard case ModelOutputError.unknownKeys = error else {
+                return XCTFail("Expected unknownKeys, got \(error)")
+            }
+        }
+    }
+
+    func testOCRFallbackIgnoresChatChromeAndJoinsWrappedAction() async throws {
+        let ocrText = """
+        <
+        产品项目群
+        4 人
+        7月21日下午两点半，先把评审材料
+        发群里。
+        输入消息
+        """
+
+        let result = try await TodoExtractionService().extract(ocrText: ocrText)
+
+        XCTAssertTrue(result.usedFallback)
+        XCTAssertEqual(
+            result.drafts.first?.title,
+            "7月21日下午两点半，先把评审材料发群里。"
+        )
+    }
+
+    func testTimelineSeparatesOverdueTodayAndUnscheduled() throws {
+        let nowComponents = DateComponents(
+            calendar: calendar,
+            timeZone: calendar.timeZone,
+            year: 2026,
+            month: 7,
+            day: 18,
+            hour: 12
+        )
+        let now = try XCTUnwrap(calendar.date(from: nowComponents))
+        let overdue = TodoItem(title: "上午事项", dueDay: "2026-07-18", dueTimeMinutes: 9 * 60)
+        let today = TodoItem(title: "下午事项", dueDay: "2026-07-18", dueTimeMinutes: 17 * 60)
+        let unscheduled = TodoItem(title: "待安排")
+
+        let sections = TodoTimelineSection.build(
+            from: [today, unscheduled, overdue],
+            now: now,
+            calendar: calendar,
+            showCompleted: false
+        )
+
+        XCTAssertEqual(sections.map(\.id), ["overdue", "today", "unscheduled"])
+        XCTAssertEqual(sections.first?.items.first?.title, "上午事项")
+    }
+
+    func testPersistenceFailureIsExposedInsteadOfUsingTemporaryStorage() {
+        let bootstrapper = PersistenceBootstrapper {
+            throw TestError.unavailable
+        }
+
+        guard case .unavailable = bootstrapper.state else {
+            return XCTFail("Persistent store failures must remain visible to the user.")
+        }
+    }
+
+    func testShortcutImportStoreRoundTripsPendingImage() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = ShortcutImportStore(directoryURL: directory)
+        let expectedData = Data([0x89, 0x50, 0x4E, 0x47])
+        let expectedID = try await store.enqueue(
+            imageData: expectedData,
+            originalFilename: "聊天截图.png"
+        )
+
+        let payload = try await store.takePendingImport()
+
+        XCTAssertEqual(payload?.id, expectedID)
+        XCTAssertEqual(payload?.imageData, expectedData)
+        XCTAssertEqual(payload?.originalFilename, "聊天截图.png")
+        let consumedAgain = try await store.takePendingImport()
+        XCTAssertEqual(consumedAgain?.id, expectedID, "Reading must retain the recoverable job")
+        try await store.complete(expectedID)
+        let acknowledged = try await store.takePendingImport()
+        XCTAssertNil(acknowledged)
+    }
+
+    func testShortcutImportStoreQueuesScreenshotsInOrder() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let store = ShortcutImportStore(directoryURL: directory)
+        let firstID = try await store.enqueue(imageData: Data([0x01]), originalFilename: "第一张.png")
+        try await store.enqueue(imageData: Data([0x02]), originalFilename: "最新截图.png")
+
+        let payload = try await store.takePendingImport()
+
+        XCTAssertEqual(payload?.imageData, Data([0x01]))
+        try await store.complete(firstID)
+        let next = try await store.takePendingImport()
+        XCTAssertEqual(next?.originalFilename, "最新截图.png")
+    }
+
+    func testDuplicatePendingImageSharesJobAndSurvivesRestart() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = ShortcutImportStore(directoryURL: directory)
+        let first = try await store.enqueue(imageData: Data([1, 2]), originalFilename: "a.png")
+        let second = try await store.enqueue(imageData: Data([1, 2]), originalFilename: "renamed.png")
+        XCTAssertEqual(first, second)
+        let restarted = ShortcutImportStore(directoryURL: directory)
+        let recovered = try await restarted.takePendingImport()
+        XCTAssertEqual(recovered?.id, first)
+        let count = try await restarted.pendingCount()
+        XCTAssertEqual(count, 1)
+    }
+
+    func testPausedJobDoesNotBlockLaterImageAndCanResume() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = ShortcutImportStore(directoryURL: directory)
+        let first = try await store.enqueue(imageData: Data([1]), originalFilename: "a")
+        let second = try await store.enqueue(imageData: Data([2]), originalFilename: "b")
+        try await store.pause(first)
+        let available = try await store.takePendingImport()
+        XCTAssertEqual(available?.id, second)
+        let restarted = ShortcutImportStore(directoryURL: directory)
+        try await restarted.resumeAll()
+        let resumed = try await restarted.takePendingImport()
+        XCTAssertEqual(resumed?.id, first)
+    }
+
+    func testCorruptImageIsPausedWithoutDeletingOtherJobs() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = ShortcutImportStore(directoryURL: directory)
+        let first = try await store.enqueue(imageData: Data([1]), originalFilename: "a")
+        let second = try await store.enqueue(imageData: Data([2]), originalFilename: "b")
+        try Data([9]).write(to: directory.appendingPathComponent("\(first.uuidString).image"))
+        do {
+            _ = try await store.takePendingImport()
+            XCTFail("Corrupt data must not be recognized")
+        } catch { XCTAssertTrue(error is ShortcutImportError) }
+        let next = try await store.takePendingImport()
+        XCTAssertEqual(next?.id, second)
+        let count = try await store.pendingCount()
+        XCTAssertEqual(count, 2)
+    }
+
+    func testLegacyPendingImportMigratesWithoutLoss() async throws {
+        struct Legacy: Encodable { let id: UUID; let originalFilename: String; let receivedAt: Date }
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let id = UUID()
+        try JSONEncoder().encode(Legacy(id: id, originalFilename: "old.png", receivedAt: .now))
+            .write(to: directory.appendingPathComponent("pending-import.json"))
+        try Data([1, 2, 3]).write(to: directory.appendingPathComponent("pending-image.data"))
+        let store = ShortcutImportStore(directoryURL: directory)
+        let payload = try await store.takePendingImport()
+        XCTAssertEqual(payload?.id, id)
+        XCTAssertEqual(payload?.imageData, Data([1, 2, 3]))
+    }
+
+    @MainActor
+    func testImportReceiptPreventsDoubleCommitAndUndoIsBatchScoped() throws {
+        let container = try PersistenceContainerFactory.makeInMemory()
+        let context = container.mainContext
+        let id = UUID()
+        let drafts = [TodoDraft(title: "开会"), TodoDraft(title: "提交材料")]
+        try ImportPersistence.save(drafts: drafts, id: id, fingerprint: "same", needsReview: true, in: context)
+        try ImportPersistence.save(drafts: drafts, id: id, fingerprint: "same", needsReview: true, in: context)
+        let manual = TodoItem(title: "手动事项")
+        context.insert(manual)
+        try context.save()
+        let items = try context.fetch(FetchDescriptor<TodoItem>())
+        XCTAssertEqual(items.count, 3)
+        XCTAssertEqual(items.filter(\.needsReview).count, 2)
+        XCTAssertNotNil(try ImportPersistence.duplicate(fingerprint: "same", in: context))
+        try ImportPersistence.undo(id: id, in: context)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<TodoItem>()).map(\.title), ["手动事项"])
+        XCTAssertNil(try ImportPersistence.duplicate(fingerprint: "same", in: context))
+        // Late replay after undo must not resurrect the batch.
+        try ImportPersistence.save(drafts: drafts, id: id, fingerprint: "same", needsReview: true, in: context)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TodoItem>()), 1)
+    }
+
+    @MainActor
+    func testExplicitReimportUsesNewBatchAndEmptyResultsHaveReceipt() throws {
+        let container = try PersistenceContainerFactory.makeInMemory()
+        let context = container.mainContext
+        let first = UUID(), second = UUID()
+        try ImportPersistence.save(drafts: [TodoDraft(title: "买票")], id: first,
+            fingerprint: "same", needsReview: true, in: context)
+        try ImportPersistence.save(drafts: [TodoDraft(title: "买票")], id: second,
+            fingerprint: "same", needsReview: true, in: context)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<TodoItem>()), 2)
+        let emptyID = UUID()
+        try ImportPersistence.save(drafts: [], id: emptyID, fingerprint: "empty", needsReview: false, in: context)
+        XCTAssertEqual(try ImportPersistence.receipt(id: emptyID, in: context)?.itemCount, 0)
+    }
+
+    func testQueueLimitDoesNotDropAcceptedImages() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = ShortcutImportStore(directoryURL: directory)
+        for i in 0..<20 { try await store.enqueue(imageData: Data([UInt8(i)]), originalFilename: "image") }
+        do {
+            try await store.enqueue(imageData: Data([21]), originalFilename: "overflow")
+            XCTFail("Queue must reject overflow")
+        } catch { XCTAssertTrue(error is ShortcutImportError) }
+        let count = try await store.pendingCount()
+        XCTAssertEqual(count, 20)
+    }
+}

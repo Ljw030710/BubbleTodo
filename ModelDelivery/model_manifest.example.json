@@ -1,0 +1,36 @@
+{
+  "manifest_version": "1.0.0",
+  "model_name": "TodoExtractor",
+  "source_model_file": "TodoExtractor.mlpackage",
+  "generated_wrapper_name": "TodoExtractor",
+  "runtime_loading": "manifest_driven_mlmodel",
+  "model_version": "replace-with-trained-version",
+  "adapter_id": "bubbletodo.ocr-text-json.v1",
+  "input_contract_version": "1.0.0",
+  "output_contract_version": "1.0.0",
+  "input_mode": "ocr_text",
+  "minimum_os": "iOS 17.0",
+  "maximum_ocr_characters": 6000,
+  "maximum_image_count": 1,
+  "supported_locales": [
+    "zh-Hans-CN"
+  ],
+  "input_features": {
+    "request_text": "replace-with-actual-input-feature-name"
+  },
+  "output_features": {
+    "json_text": "replace-with-actual-output-feature-name"
+  },
+  "resources": [
+    {
+      "logical_name": "core_ml_source_model",
+      "path": "TodoExtractor.mlpackage",
+      "integrity": {
+        "algorithm": "sha256-tree-v1",
+        "digest": "replace-after-export"
+      },
+      "required": true
+    }
+  ],
+  "training_notes": "Do not include private training data or chat text in this manifest."
+}

@@ -1,0 +1,213 @@
+import SwiftData
+import SwiftUI
+
+struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    @Query private var items: [TodoItem]
+    @Query private var importReceipts: [ImportReceipt]
+    @AppStorage("showCompletedItems") private var showCompletedItems = true
+    @AppStorage("hasCompletedScheduleOnboardingV1") private var hasCompletedOnboarding = true
+    @State private var showingClearConfirmation = false
+    @State private var showingShortcutGuide = false
+    @State private var isClearing = false
+    @State private var persistenceError: String?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            settingsHeader
+
+            ScrollView {
+                VStack(spacing: 18) {
+                    settingsCard(title: "本地处理与隐私") {
+                        settingsLabel("截图、OCR 和模型推理均在本机完成", icon: "lock.shield.fill", color: .successGreen)
+                        divider
+                        settingsLabel("不连接系统日历", icon: "calendar.badge.minus", color: .accentCyan)
+                        divider
+                        settingsLabel("不需要账号或后端", icon: "person.crop.circle.badge.xmark", color: .accentPurple)
+                    }
+
+                    settingsCard(title: "快捷指令") {
+                        settingsLabel(
+                            "入口已安装：整理聊天截图",
+                            icon: "checkmark.circle.fill",
+                            color: .successGreen
+                        )
+                        divider
+                        settingsLabel(
+                            "快捷指令来源会自动识别并保存",
+                            icon: "bolt.fill",
+                            color: .brandOrange
+                        )
+                        divider
+                        Button {
+                            showingShortcutGuide = true
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "square.stack.3d.up.fill")
+                                    .foregroundStyle(Color.accentPurple)
+                                Text("查看快捷指令完整流程")
+                                    .font(.subheadline.weight(.bold))
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.bold))
+                            }
+                            .foregroundStyle(Color.bubbleInk)
+                            .frame(minHeight: 38)
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    settingsCard(title: "本地模型") {
+                        settingValue(title: "模型状态", value: ModelResourceLoader.statusText)
+                        Text("微调完成后，把 TodoExtractor.mlpackage 与真实 model_manifest.json 加入 App Target。")
+                            .font(.footnote)
+                            .foregroundStyle(Color.bubbleMuted)
+                            .lineSpacing(3)
+                    }
+
+                    settingsCard(title: "时间轴") {
+                        Toggle("显示已完成项目", isOn: $showCompletedItems)
+                            .tint(.successGreen)
+                        divider
+                        settingValue(title: "本地待办数量", value: "\(items.count)")
+                    }
+
+                    settingsCard(title: "帮助") {
+                        Button {
+                            hasCompletedOnboarding = false
+                            dismiss()
+                        } label: {
+                            HStack {
+                                Text("重新查看欢迎页")
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.bold))
+                            }
+                            .foregroundStyle(Color.bubbleInk)
+                            .frame(minHeight: 36)
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    Button("清除全部本地待办", role: .destructive) {
+                        showingClearConfirmation = true
+                    }
+                    .font(.body.weight(.bold))
+                    .foregroundStyle(Color.bubbleDanger)
+                    .frame(minHeight: 48)
+                    .disabled(items.isEmpty || isClearing)
+
+                    Text("泡泡待办 · 1.0 开发版")
+                        .font(.footnote)
+                        .foregroundStyle(Color.bubbleMuted)
+                        .padding(.bottom, 12)
+                }
+                .frame(maxWidth: 600)
+                .frame(maxWidth: .infinity)
+                .padding(BubbleLayout.pagePadding)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .bubblePage()
+        .preferredColorScheme(.light)
+        .fullScreenCover(isPresented: $showingShortcutGuide) {
+            ShortcutGuideView()
+        }
+        .confirmationDialog("清除所有本地待办？", isPresented: $showingClearConfirmation) {
+            Button("清除", role: .destructive) { clearAllItems() }
+                .disabled(isClearing)
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("这项操作不能撤销；不会影响照片图库中的原始截图。")
+        }
+        .alert("无法清除本地待办", isPresented: Binding(
+            get: { persistenceError != nil },
+            set: { if !$0 { persistenceError = nil } }
+        )) {
+            Button("好", role: .cancel) { persistenceError = nil }
+        } message: {
+            Text(persistenceError ?? "本次更改没有保存，请重试。")
+        }
+    }
+
+    private var settingsHeader: some View {
+        ZStack {
+            Text("设置")
+                .font(.headline.weight(.bold))
+            HStack {
+                Spacer()
+                BubbleTopButton(title: "完成") { dismiss() }
+                    .disabled(isClearing)
+            }
+        }
+        .padding(.horizontal, BubbleLayout.pagePadding)
+        .padding(.top, 12)
+        .padding(.bottom, 10)
+    }
+
+    private func settingsCard<Content: View>(
+        title: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(title)
+                .font(.caption.weight(.bold))
+                .foregroundStyle(Color.bubbleMuted)
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .brandCard()
+    }
+
+    private func settingsLabel(_ title: String, icon: String, color: Color) -> some View {
+        Label {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.bubbleInk)
+        } icon: {
+            Image(systemName: icon)
+                .foregroundStyle(color)
+        }
+        .frame(minHeight: 34)
+    }
+
+    private func settingValue(title: String, value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+            Spacer()
+            Text(value)
+                .font(.subheadline)
+                .foregroundStyle(Color.bubbleMuted)
+                .multilineTextAlignment(.trailing)
+        }
+        .frame(minHeight: 34)
+    }
+
+    private var divider: some View {
+        Rectangle()
+            .fill(Color.bubbleLine.opacity(0.5))
+            .frame(height: 1)
+    }
+
+    private func clearAllItems() {
+        guard !isClearing else { return }
+        isClearing = true
+        persistenceError = nil
+
+        for item in items {
+            modelContext.delete(item)
+        }
+        for receipt in importReceipts { modelContext.delete(receipt) }
+
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            persistenceError = "本次清除没有保存，请重试。\n\(error.localizedDescription)"
+        }
+
+        isClearing = false
+    }
+}

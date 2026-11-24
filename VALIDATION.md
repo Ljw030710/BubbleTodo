@@ -1,0 +1,48 @@
+# 工程验证记录
+
+## 2026 年 9 月 5 日：真实系统快捷指令全链路操作验证
+
+- 环境：iPhone 17 Pro 模拟器，iOS 26.5。通过模拟器界面操作系统 App，不使用 Debug 导入按钮替代捷径传图。
+- 截图来源：Safari 打开本机回环地址的虚构聊天测试页，使用 Simulator → Device → Trigger Screenshot 产生系统截屏。Safari 仅作为测试图片来源，泡泡待办仍为原生 App。
+- 在系统“快捷指令”中新建“整理聊天截图”：获取最新的 1 张截屏 → 泡泡待办“整理并自动保存”，第二步输入连接第一步的“最新截屏”。
+- 首次点击运行：系统唤起泡泡待办，App 显示“已自动保存 1 条待办”；无需手动确认。点击“查看单时间轴”后，测试事项出现在“待安排”，显示“待核对”。
+- 不再截图，第二次运行同一快捷指令：App 显示“这张截图已整理过”“本次没有重复创建待办”；返回时间轴后，测试事项仍仅有 1 条。
+- 完成后只读检查正式 App 数据目录：ShortcutImports/queue-v2.json 为 []，无遗留待处理截图。
+- 已知效果限制：当前使用 Vision OCR 降级，尚未接入微调模型；本次标题显示“记得提交全链路验收材料，周一下”，存在截断，日期和时间没有自动解析，保留为待安排。本次通过的是传图、自动落盘及同图去重链路，不代表语义提取质量通过。
+- 范围边界：本次运行需要用户触发快捷指令；没有验证“截图后无需任何触发就自动运行”、真机操作按钮/轻点背面、锁屏或后台行为。未连接真机，不将模拟器结果写作真机验收。
+
+## 2026 年 9 月 5 日截图导入可靠性更新
+
+- 精确文件指纹去重：待处理同图合并，已保存同图提示，可主动重新识别。
+- OCR 自动保存的待办有持久化待核对状态；编辑页可显式清除。
+- 支持成功页、最近批次及长按指定批次撤销，按 importID 处理。
+- 磁盘 FIFO 队列替代旧的单张覆盖方式；读取不删除，成功关闭流程时确认清理，中断时保留并可继续。
+- SwiftData 新增 ImportReceipt；回执与待办一并提交，防止中断后的重复写入。
+- 15 项单元测试通过，0 失败。结果包：Test-BubbleTodo-2026.09.05_08-15-10-+0800.xcresult。
+- 可靠性 UI 测试通过，覆盖编辑核对状态、重复提示、主动重新识别、撤销、中断和继续保存。布局修正后的最终结果包：Test-BubbleTodo-2026.09.05_08-25-27-+0800.xcresult。
+- 普通启动到时间轴 UI 测试通过。真机系统快捷指令传图及历史数据库升级仍需真机验收。
+- 技术文档位于 DeveloperSupport/ProjectDocs/截图导入可靠性技术说明.md 和同名 Word 文件。
+- 最终代码的通用 iPhone Release 构建通过（CODE_SIGNING_ALLOWED=NO）；此项验证编译与链接，不包含真机签名安装。
+
+以下为历史验证记录，涉及旧队列删除时机的描述已由上述实现替代。
+
+验证日期：2026-07-19
+
+- `BubbleTodo.xcodeproj` 可被 Xcode 26.6 正确读取。
+- 工程包含一个 iPhone-only App Target、一个 Unit Test Target、一个 UI Test Target 与共享 Scheme：`BubbleTodo`。
+- 最低部署版本为 iOS 17.0，Mac Catalyst 已关闭。
+- SwiftUI App、SwiftData、Vision OCR、Core ML 接口与 App Intents/快捷指令入口均已进入正式 App Target。
+- 通用 iPhone Simulator Debug 构建成功。
+- `build-for-testing` 成功，App、Unit Test、UI Test 三个 Target 均完成编译和链接。
+- Xcode 已成功提取 App Intents 元数据；其中包含 `OrganizeChatScreenshotIntent`、`public.image` 图片输入和自动打开 App 的配置。
+- 单元测试已在 iPhone 17 Pro 模拟器执行：8 项通过，0 项失败。
+- 快捷指令展示页 UI 测试已在 iPhone 17 Pro 模拟器执行：1 项通过，0 项失败。
+- “手机聊天截图 → 本机 Vision OCR → 自动保存 → 单时间轴”完整 UI 流程测试已执行：1 项通过，0 项失败。
+- OCR 降级规则会忽略返回箭头、人数与输入框等界面文字，并合并被气泡换行拆开的短行动句。
+- UI 测试已导出“快捷指令完整流程-上/下”两张最终展示截图，位于 `DeveloperSupport/Showcase/ShortcutGuide-Final-20260719/`。
+- 完整自动保存图文展示位于 `DeveloperSupport/Showcase/AutoSaveJourney-Complete-20260719/`。
+- 快捷指令路径已实现为：获取最新截图 → 调用泡泡待办 → 本机 OCR/模型整理 → 自动保存有效事项 → 显示保存结果。
+- App 内手动选择截图的路径仍保留确认与编辑步骤，不受快捷指令自动保存模式影响。
+- 截图交接副本只暂存在 App 本地目录，读取后删除；没有后端、账号或网络上传逻辑。
+- `DeveloperSupport` 与 `ModelDelivery` 没有进入 App Target；运行资源阶段仅包含 App 所需资源。
+- 真实 `TodoExtractor.mlpackage` 尚未提供，因此当前未进行真实微调模型的准确率、耗时、内存和真机温升验收；模型接口与放置位置已经预留。

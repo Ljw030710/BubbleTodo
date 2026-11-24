@@ -1,0 +1,44 @@
+[
+  {
+    "attachments" : [
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "D8B0EA0C-FEF5-4725-BD40-4136786EC16B",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "DE8FDCAA-E3D6-4C51-B908-2FBE295A9C54.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "可靠性-中断后继续处理_0_DFA543BA-0C6B-4B9C-8C6B-9EDEF841D935.png",
+        "timestamp" : 1788567961.925
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "D8B0EA0C-FEF5-4725-BD40-4136786EC16B",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "F115A408-EC49-4E12-89C6-EFA19438EC73.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "可靠性-撤销完成_0_966ABA87-B3BC-42D3-A961-F73D3B8E2D2E.png",
+        "timestamp" : 1788567954.716
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "D8B0EA0C-FEF5-4725-BD40-4136786EC16B",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "A2A5921C-5668-460C-81BA-A2151B249B5C.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "可靠性-重复截图拦截_0_5B0DBAFC-C409-421D-B9C2-E2C6A49EEF82.png",
+        "timestamp" : 1788567949.151
+      },
+      {
+        "configurationName" : "Test Scheme Action",
+        "deviceId" : "D8B0EA0C-FEF5-4725-BD40-4136786EC16B",
+        "deviceName" : "iPhone 17 Pro",
+        "exportedFileName" : "D38FF227-BE7E-4BC4-961C-1AD3DDF32839.png",
+        "isAssociatedWithFailure" : false,
+        "suggestedHumanReadableName" : "可靠性-待核对时间轴_0_6142F6BE-AD1E-42FE-BB8D-27A487CAACEB.png",
+        "timestamp" : 1788567941.043
+      }
+    ],
+    "testIdentifier" : "BubbleTodoUITests/testDuplicateReviewAndUndoJourney()",
+    "testIdentifierURL" : "test://com.apple.xcode/BubbleTodo/BubbleTodoUITests/BubbleTodoUITests/testDuplicateReviewAndUndoJourney"
+  }
+]
