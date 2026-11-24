@@ -315,21 +315,6 @@ final class TodoDomainTests: XCTestCase {
         XCTAssertEqual(count, 2)
     }
 
-    func testLegacyPendingImportMigratesWithoutLoss() async throws {
-        struct Legacy: Encodable { let id: UUID; let originalFilename: String; let receivedAt: Date }
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let id = UUID()
-        try JSONEncoder().encode(Legacy(id: id, originalFilename: "old.png", receivedAt: .now))
-            .write(to: directory.appendingPathComponent("pending-import.json"))
-        try Data([1, 2, 3]).write(to: directory.appendingPathComponent("pending-image.data"))
-        let store = ShortcutImportStore(directoryURL: directory)
-        let payload = try await store.takePendingImport()
-        XCTAssertEqual(payload?.id, id)
-        XCTAssertEqual(payload?.imageData, Data([1, 2, 3]))
-    }
-
     @MainActor
     func testImportReceiptPreventsDoubleCommitAndUndoIsBatchScoped() throws {
         let container = try PersistenceContainerFactory.makeInMemory()

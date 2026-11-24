@@ -30,18 +30,12 @@ actor ShortcutImportStore {
     static let maximumPendingCount = 20
     nonisolated static let importAvailable = Notification.Name("BubbleTodo.ShortcutImportAvailable")
 
-    private struct Record: Codable {
+    private struct Record: Codable, Sendable {
         let id: UUID
         let originalFilename: String
         let receivedAt: Date
         var fingerprint: String
         var paused: Bool
-    }
-
-    private struct LegacyRecord: Codable {
-        let id: UUID
-        let originalFilename: String
-        let receivedAt: Date
     }
 
     private let directoryURL: URL
@@ -61,7 +55,7 @@ actor ShortcutImportStore {
         let hash = ScreenshotFingerprint.make(imageData)
         if let index = records.firstIndex(where: { $0.fingerprint == hash }) {
             // Re-delivery can repair an unreadable on-disk copy without creating another job.
-            try imageData.write(to: imageURL(records[index].id), options: .atomic)
+            try writeImage(imageData, to: imageURL(records[index].id))
             records[index].paused = false
             try persist(records)
             await notify()
@@ -72,7 +66,7 @@ actor ShortcutImportStore {
         let record = Record(id: UUID(), originalFilename: String(name.prefix(120)),
                             receivedAt: .now, fingerprint: hash, paused: false)
         try prepareDirectory()
-        try imageData.write(to: imageURL(record.id), options: .atomic)
+        try writeImage(imageData, to: imageURL(record.id))
         records.append(record)
         do { try persist(records) }
         catch {
@@ -131,29 +125,22 @@ actor ShortcutImportStore {
         try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
     }
 
+    private func writeImage(_ data: Data, to url: URL) throws {
+        do {
+            try data.write(to: url, options: .atomic)
+        } catch {
+            throw ShortcutImportError.couldNotStoreImage
+        }
+    }
+
     private func persist(_ records: [Record]) throws {
         try prepareDirectory()
         try JSONEncoder().encode(records).write(to: indexURL, options: .atomic)
     }
 
     private func loadRecords() throws -> [Record] {
-        let fm = FileManager.default
-        if fm.fileExists(atPath: indexURL.path) {
-            return try JSONDecoder().decode([Record].self, from: Data(contentsOf: indexURL))
-        }
-        let legacyURL = directoryURL.appendingPathComponent("pending-import.json")
-        guard fm.fileExists(atPath: legacyURL.path) else { return [] }
-        let legacy = try JSONDecoder().decode(LegacyRecord.self, from: Data(contentsOf: legacyURL))
-        let oldImageURL = directoryURL.appendingPathComponent("pending-image.data")
-        let data = try Data(contentsOf: oldImageURL)
-        let record = Record(id: legacy.id, originalFilename: legacy.originalFilename,
-                            receivedAt: legacy.receivedAt,
-                            fingerprint: ScreenshotFingerprint.make(data), paused: false)
-        try data.write(to: imageURL(record.id), options: .atomic)
-        try persist([record])
-        try? fm.removeItem(at: legacyURL)
-        try? fm.removeItem(at: oldImageURL)
-        return [record]
+        guard FileManager.default.fileExists(atPath: indexURL.path) else { return [] }
+        return try JSONDecoder().decode([Record].self, from: Data(contentsOf: indexURL))
     }
 
     private func notify() async {
