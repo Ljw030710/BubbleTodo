@@ -1,12 +1,12 @@
 import Foundation
 import OSLog
 
-struct ExtractionResult {
+struct ExtractionResult: Sendable {
     let drafts: [TodoDraft]
     let usedFallback: Bool
 }
 
-enum ModelOutputError: LocalizedError {
+enum ModelOutputError: LocalizedError, Sendable {
     case invalidJSON
     case unknownKeys
     case invalidItemCount
@@ -78,7 +78,7 @@ actor TodoExtractionService {
                 return ExtractionResult(drafts: drafts, usedFallback: false)
             } catch {
                 Self.logger.error("Simulated model output invalid, falling back: \(String(describing: type(of: error)), privacy: .public)")
-                return fallbackResult(ocrText: ocrText)
+                return fallbackResult(ocrText: ocrText, conversationAnchorDate: conversationAnchorDate)
             }
         }
 #endif
@@ -93,14 +93,14 @@ actor TodoExtractionService {
         } catch is CancellationError {
             throw CancellationError()
         } catch ModelRuntimeError.manifestMissing, ModelRuntimeError.modelMissing {
-            return fallbackResult(ocrText: ocrText)
+            return fallbackResult(ocrText: ocrText, conversationAnchorDate: conversationAnchorDate)
         } catch {
             Self.logger.error("Model extraction failed, falling back to OCR rules: \(String(describing: type(of: error)), privacy: .public)")
-            return fallbackResult(ocrText: ocrText)
+            return fallbackResult(ocrText: ocrText, conversationAnchorDate: conversationAnchorDate)
         }
     }
 
-    private func fallbackResult(ocrText: String) -> ExtractionResult {
+    private func fallbackResult(ocrText: String, conversationAnchorDate: Date? = nil) -> ExtractionResult {
         let lines = ocrText
             .split(whereSeparator: \.isNewline)
             .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -159,30 +159,60 @@ actor TodoExtractionService {
             return ExtractionResult(drafts: [], usedFallback: true)
         }
 
+        let sentenceEndings = CharacterSet(charactersIn: "。！？!?；;")
+        func endsSentence(_ line: String) -> Bool {
+            line.unicodeScalars.last.map { sentenceEndings.contains($0) } ?? true
+        }
+
         let actionLine = meaningfulLines[actionIndex]
-        let candidate: String
+        var candidate: String
         if actionLine.count <= 14, actionIndex > 0 {
             let previousLine = meaningfulLines[actionIndex - 1]
-            let sentenceEndings = CharacterSet(charactersIn: "。！？!?；;")
-            let previousEndsSentence = previousLine.unicodeScalars.last.map {
-                sentenceEndings.contains($0)
-            } ?? true
             let combined = previousLine + actionLine
-            candidate = !previousEndsSentence && combined.count <= 60
+            candidate = !endsSentence(previousLine) && combined.count <= 60
                 ? combined
                 : actionLine
         } else {
             candidate = actionLine
         }
 
-        let title = String(candidate.prefix(60))
+        // Join wrapped continuation on the following line when split mid-time/date phrase (e.g. "周一下\n午三点前").
+        if !endsSentence(candidate), actionIndex + 1 < meaningfulLines.count {
+            let nextLine = meaningfulLines[actionIndex + 1]
+            let combined = candidate + nextLine
+            let nextContinuesTimeOrDate = nextLine.range(
+                of: #"^[午点时分号日前半整\d]"#,
+                options: .regularExpression
+            ) != nil
+            let candidateEndsIncompletePhrase = candidate.range(
+                of: #"(?:[，,、]|(?:下|本|这)?(?:周|星期|礼拜)[一二三四五六日天]?下?|[今明后][天早晚]?|[上下中]午?|晚上?|\d{1,2}月|\d{1,2}[点时]?)$"#,
+                options: .regularExpression
+            ) != nil
+            if combined.count <= 60, nextContinuesTimeOrDate || candidateEndsIncompletePhrase {
+                candidate = combined
+            }
+        }
+
+        let anchorDate = conversationAnchorDate
+            ?? ChineseDateParser.extractVisibleAnchorDate(from: ocrText)
+            ?? .now
+        let parsed = ChineseDateParser(now: anchorDate).parse(candidate)
+        let resolvedTitle = parsed.day != nil ? parsed.cleaned : candidate
+        let title = String(resolvedTitle.prefix(60))
         let notePrefix = "请结合原文核对："
         let remaining = max(0, 120 - notePrefix.count)
         let compactText = ocrText.replacingOccurrences(of: "\n", with: " ")
         let note = notePrefix + String(compactText.prefix(remaining))
 
         return ExtractionResult(
-            drafts: [TodoDraft(title: title, note: note)],
+            drafts: [
+                TodoDraft(
+                    title: title,
+                    dueDay: parsed.day,
+                    dueTimeMinutes: parsed.minutes,
+                    note: note
+                )
+            ],
             usedFallback: true
         )
     }
