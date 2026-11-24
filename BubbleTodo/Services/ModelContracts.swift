@@ -1,13 +1,13 @@
 import Foundation
 
-enum AnchorSource: String, Encodable {
+enum AnchorSource: String, Encodable, Sendable {
     case visibleChatTimestamp = "visible_chat_timestamp"
     case userConfirmed = "user_confirmed"
     case photoMetadata = "photo_metadata"
     case importFallback = "import_fallback"
 }
 
-struct ExtractionRequest: Encodable {
+struct ExtractionRequest: Encodable, Sendable {
     let contractVersion: String
     let conversationAnchorDatetime: String?
     let anchorSource: AnchorSource
@@ -31,18 +31,18 @@ struct ExtractionRequest: Encodable {
     }
 }
 
-struct ModelOutput: Decodable {
+struct ModelOutput: Decodable, Sendable {
     let items: [ModelOutputItem]
 }
 
-struct ModelOutputItem: Decodable {
+struct ModelOutputItem: Decodable, Sendable {
     let title: String
     let date: String?
     let time: String?
     let note: String?
 }
 
-struct ModelManifest: Decodable {
+struct ModelManifest: Decodable, Sendable {
     let modelName: String
     let modelVersion: String
     let inputContractVersion: String
@@ -53,7 +53,7 @@ struct ModelManifest: Decodable {
     let outputFeatures: [String: String]
 }
 
-enum ModelRuntimeError: LocalizedError {
+enum ModelRuntimeError: LocalizedError, Sendable {
     case manifestMissing
     case manifestInvalid
     case modelMissing
@@ -77,24 +77,33 @@ enum ModelRuntimeError: LocalizedError {
 }
 
 enum ModelResourceLoader {
+    static let defaultMaximumOcrCharacters = 6_000
+
     static func loadManifest(bundle: Bundle = .main) throws -> ModelManifest {
         guard let url = bundle.url(forResource: "model_manifest", withExtension: "json") else {
             throw ModelRuntimeError.manifestMissing
         }
-
         let data = try Data(contentsOf: url)
+        return try loadManifest(from: data)
+    }
+
+    static func loadManifest(from data: Data) throws -> ModelManifest {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         let manifest = try decoder.decode(ModelManifest.self, from: data)
 
         guard !manifest.modelVersion.contains("replace-"),
-              manifest.inputContractVersion == "1.0.0",
-              manifest.outputContractVersion == "1.0.0",
-              manifest.maximumOcrCharacters == 6_000,
-              manifest.maximumImageCount == 1 else {
+              manifest.inputContractVersion.hasPrefix("1."),
+              manifest.outputContractVersion.hasPrefix("1."),
+              (1...20_000).contains(manifest.maximumOcrCharacters),
+              manifest.maximumImageCount >= 1 else {
             throw ModelRuntimeError.manifestInvalid
         }
         return manifest
+    }
+
+    static var maximumOcrCharacters: Int {
+        (try? loadManifest().maximumOcrCharacters) ?? defaultMaximumOcrCharacters
     }
 
     static var statusText: String {
