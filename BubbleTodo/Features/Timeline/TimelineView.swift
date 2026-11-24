@@ -17,6 +17,7 @@ struct TimelineView: View {
     @State private var editingItem: TodoItem?
     @State private var undoItem: TodoItem?
     @State private var undoPreviousState = false
+    @State private var deletedSnapshot: DeletedTodoSnapshot?
     @State private var saveError: String?
     @State private var undoImportID: UUID?
 
@@ -44,39 +45,47 @@ struct TimelineView: View {
     }
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 24) {
-                if pendingImportCount > 0 {
-                    HStack {
-                        Text("有 \(pendingImportCount) 张截图尚未完成")
-                            .font(.footnote)
-                        Spacer()
-                        Button("继续处理", action: onResumeImports)
-                            .frame(minHeight: 44)
-                    }
-                    .brandCard(padding: 12)
+        List {
+            if pendingImportCount > 0 {
+                HStack {
+                    Text("有 \(pendingImportCount) 张截图尚未完成")
+                        .font(.footnote)
+                    Spacer()
+                    Button("继续处理", action: onResumeImports)
+                        .buttonStyle(.borderless)
+                        .frame(minHeight: 44)
                 }
-                header
+                .brandCard(padding: 12)
+                .timelineListRow(top: 14, bottom: 10)
+            }
 
-                if items.isEmpty {
-                    emptyState
-                } else {
-                    if !items.contains(where: { !$0.isCompleted }) {
-                        allCompletedState
-                    }
+            header
+                .timelineListRow(top: pendingImportCount > 0 ? 6 : 14, bottom: 14)
 
-                    ForEach(sections) { section in
-                        timelineSection(section)
+            if items.isEmpty {
+                emptyState
+                    .timelineListRow(top: 6, bottom: 24)
+            } else {
+                if !items.contains(where: { !$0.isCompleted }) {
+                    allCompletedState
+                        .timelineListRow(top: 4, bottom: 14)
+                }
+
+                ForEach(sections) { section in
+                    timelineSectionHeader(section)
+                        .timelineListRow(top: 10, bottom: 6)
+
+                    ForEach(Array(section.items.enumerated()), id: \.element.id) { index, item in
+                        timelineItemRow(item, isLastInSection: index == section.items.count - 1)
+                            .timelineListRow(top: 6, bottom: index == section.items.count - 1 ? 14 : 6)
                     }
                 }
             }
-            .padding(.horizontal, BubbleLayout.pagePadding)
-            .padding(.top, 14)
-            .padding(.bottom, 24)
-            .frame(maxWidth: 620)
-            .frame(maxWidth: .infinity)
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
         .scrollIndicators(.hidden)
+        .environment(\.defaultMinListRowHeight, 1)
         .bubblePage()
         .toolbar(.hidden, for: .navigationBar)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -111,6 +120,7 @@ struct TimelineView: View {
                 do {
                     try ImportPersistence.undo(id: id, in: modelContext)
                     undoItem = nil
+                    deletedSnapshot = nil
                 }
                 catch { presentSaveError(error) }
                 undoImportID = nil
@@ -155,57 +165,86 @@ struct TimelineView: View {
         return formatter.string(from: .now)
     }
 
-    private func timelineSection(_ section: TodoTimelineSection) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                Circle()
-                    .fill(section.id == "overdue" ? Color.bubbleDanger : Color.brandYellow)
-                    .frame(width: 13, height: 13)
-                    .overlay {
-                        Circle().stroke(Color.brandCream, lineWidth: 3)
-                    }
-                    .frame(width: 22, height: 22)
-
-                Text(section.title)
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(section.id == "overdue" ? Color.bubbleDanger : Color.bubbleInk)
-                    .accessibilityAddTraits(.isHeader)
-            }
-
-            ForEach(section.items) { item in
-                TimelineTaskCard(item: item) {
-                    toggleCompletion(item)
-                } open: {
-                    editingItem = item
+    private func timelineSectionHeader(_ section: TodoTimelineSection) -> some View {
+        HStack(spacing: 12) {
+            Circle()
+                .fill(section.id == "overdue" ? Color.bubbleDanger : Color.brandYellow)
+                .frame(width: 13, height: 13)
+                .overlay {
+                    Circle().stroke(Color.brandCream, lineWidth: 3)
                 }
-                .padding(.leading, 34)
-                .contextMenu {
-                    Button {
-                        editingItem = item
-                    } label: {
-                        Label("编辑", systemImage: "pencil")
-                    }
-                    Button(role: .destructive) {
-                        delete(item)
-                    } label: {
-                        Label("删除", systemImage: "trash")
-                    }
-                    if let id = item.importID,
-                       imports.contains(where: { $0.id == id && !$0.wasUndone }) {
-                        Button("撤销这批导入", role: .destructive) { undoImportID = id }
-                    }
-                }
-            }
+                .frame(width: 22, height: 22)
+
+            Text(section.title)
+                .font(.title3.weight(.bold))
+                .foregroundStyle(section.id == "overdue" ? Color.bubbleDanger : Color.bubbleInk)
+                .accessibilityAddTraits(.isHeader)
         }
-        .overlay(alignment: .leading) {
+        .background(alignment: .leading) {
             Rectangle()
                 .fill(Color.brandYellow.opacity(0.62))
                 .frame(width: 2)
                 .padding(.leading, 10)
                 .padding(.top, 18)
-                .padding(.bottom, -13)
+                .padding(.bottom, -10)
                 .accessibilityHidden(true)
                 .allowsHitTesting(false)
+        }
+    }
+
+    private func timelineItemRow(_ item: TodoItem, isLastInSection: Bool) -> some View {
+        TimelineTaskCard(item: item) {
+            toggleCompletion(item)
+        } open: {
+            editingItem = item
+        }
+        .padding(.leading, 34)
+        .background(alignment: .leading) {
+            Rectangle()
+                .fill(Color.brandYellow.opacity(0.62))
+                .frame(width: 2)
+                .padding(.leading, 10)
+                .padding(.top, -8)
+                .padding(.bottom, isLastInSection ? 0 : -8)
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            Button(role: .destructive) {
+                delete(item)
+            } label: {
+                Label("删除", systemImage: "trash")
+            }
+        }
+        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+            Button {
+                toggleCompletion(item)
+            } label: {
+                Label(
+                    item.isCompleted ? "未完成" : "完成",
+                    systemImage: item.isCompleted ? "arrow.uturn.backward" : "checkmark"
+                )
+            }
+            .tint(.successGreen)
+        }
+        .accessibilityAction(named: "删除") {
+            delete(item)
+        }
+        .contextMenu {
+            Button {
+                editingItem = item
+            } label: {
+                Label("编辑", systemImage: "pencil")
+            }
+            Button(role: .destructive) {
+                delete(item)
+            } label: {
+                Label("删除", systemImage: "trash")
+            }
+            if let id = item.importID,
+               imports.contains(where: { $0.id == id && !$0.wasUndone }) {
+                Button("撤销这批导入", role: .destructive) { undoImportID = id }
+            }
         }
     }
 
@@ -227,6 +266,7 @@ struct TimelineView: View {
             Button("手动新建一条") {
                 showingNewTodo = true
             }
+            .buttonStyle(.borderless)
             .font(.subheadline.weight(.bold))
             .foregroundStyle(Color.accentPurple)
             .frame(minHeight: 44)
@@ -272,7 +312,18 @@ struct TimelineView: View {
                     .font(.footnote)
                     .frame(minHeight: 44)
             }
-            if undoItem != nil {
+            if deletedSnapshot != nil {
+                HStack(spacing: 12) {
+                    Text("已删除待办")
+                        .font(.subheadline)
+                    Spacer()
+                    Button("撤销", action: undoDelete)
+                        .font(.subheadline.bold())
+                        .foregroundStyle(Color.accentPurple)
+                }
+                .brandCard(padding: 12)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else if undoItem != nil {
                 HStack(spacing: 12) {
                     Text(undoPreviousState ? "已恢复完成状态" : "已标记完成")
                         .font(.subheadline)
@@ -313,6 +364,7 @@ struct TimelineView: View {
             item.setCompleted(!previous)
             do {
                 try modelContext.save()
+                deletedSnapshot = nil
                 undoPreviousState = previous
                 undoItem = item
                 return true
@@ -354,12 +406,45 @@ struct TimelineView: View {
     }
 
     private func delete(_ item: TodoItem) {
-        let deletedID = item.id
-        withAnimation(reduceMotion ? nil : .default) {
+        let snapshot = DeletedTodoSnapshot(item: item)
+        let didDelete = withAnimation(reduceMotion ? nil : .default) {
             modelContext.delete(item)
             do {
                 try modelContext.save()
-                ReminderScheduler.cancel(ids: [deletedID])
+                ReminderScheduler.cancel(ids: [snapshot.id])
+                undoItem = nil
+                deletedSnapshot = snapshot
+                return true
+            } catch {
+                modelContext.rollback()
+                presentSaveError(error)
+                return false
+            }
+        }
+
+        guard didDelete else { return }
+
+        let id = snapshot.id
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            if deletedSnapshot?.id == id {
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.12)) {
+                    deletedSnapshot = nil
+                }
+            }
+        }
+    }
+
+    private func undoDelete() {
+        guard let snapshot = deletedSnapshot else { return }
+
+        withAnimation(interactionAnimation) {
+            let restored = snapshot.makeItem()
+            modelContext.insert(restored)
+            do {
+                try modelContext.save()
+                ReminderScheduler.sync(restored)
+                deletedSnapshot = nil
             } catch {
                 modelContext.rollback()
                 presentSaveError(error)
@@ -373,6 +458,70 @@ struct TimelineView: View {
 
     private var interactionAnimation: Animation? {
         reduceMotion ? nil : .easeInOut(duration: 0.22)
+    }
+}
+
+private struct DeletedTodoSnapshot: Identifiable {
+    let id: UUID
+    let title: String
+    let dueDay: String?
+    let dueTimeMinutes: Int?
+    let note: String
+    let isCompleted: Bool
+    let completedAt: Date?
+    let createdAt: Date
+    let source: TodoSource
+    let modelVersion: String?
+    let importID: UUID?
+    let needsReview: Bool
+
+    init(item: TodoItem) {
+        id = item.id
+        title = item.title
+        dueDay = item.dueDay
+        dueTimeMinutes = item.dueTimeMinutes
+        note = item.note
+        isCompleted = item.isCompleted
+        completedAt = item.completedAt
+        createdAt = item.createdAt
+        source = item.source
+        modelVersion = item.modelVersion
+        importID = item.importID
+        needsReview = item.needsReview
+    }
+
+    func makeItem(now: Date = .now) -> TodoItem {
+        let restored = TodoItem(
+            id: id,
+            title: title,
+            dueDay: dueDay,
+            dueTimeMinutes: dueTimeMinutes,
+            note: note,
+            isCompleted: isCompleted,
+            completedAt: completedAt,
+            createdAt: createdAt,
+            updatedAt: now,
+            source: source,
+            modelVersion: modelVersion,
+            importID: importID
+        )
+        restored.needsReview = needsReview
+        return restored
+    }
+}
+
+private extension View {
+    func timelineListRow(top: CGFloat, bottom: CGFloat) -> some View {
+        listRowInsets(
+            EdgeInsets(
+                top: top,
+                leading: BubbleLayout.pagePadding,
+                bottom: bottom,
+                trailing: BubbleLayout.pagePadding
+            )
+        )
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
     }
 }
 
