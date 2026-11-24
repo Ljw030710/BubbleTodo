@@ -72,6 +72,126 @@ final class TodoDomainTests: XCTestCase {
         )
     }
 
+    func testFallbackReturnsEmptyWhenNoActionFound() async throws {
+        let result = try await TodoExtractionService().extract(
+            ocrText: "今天天气不错\n哈哈哈\n输入消息"
+        )
+        XCTAssertTrue(result.usedFallback)
+        XCTAssertTrue(result.drafts.isEmpty)
+    }
+
+    func testFallbackIgnoresGenericGroupMemberCount() async throws {
+        let result = try await TodoExtractionService().extract(
+            ocrText: "周末徒步群\n(12)\n记得带上雨伞"
+        )
+        XCTAssertTrue(result.usedFallback)
+        XCTAssertEqual(result.drafts.first?.title, "记得带上雨伞")
+    }
+
+    func testModelFailureFallsBackToOCRRulesInsteadOfThrowing() async throws {
+        let service = TodoExtractionService { _ in
+            ("{broken-json", "1.0.0")
+        }
+        let result = try await service.extract(ocrText: "记得提交周报")
+        XCTAssertTrue(result.usedFallback)
+        XCTAssertEqual(result.drafts.first?.title, "记得提交周报")
+    }
+
+    func testModelCancellationRethrowsCancellationError() async {
+        let service = TodoExtractionService { _ in
+            throw CancellationError()
+        }
+        do {
+            _ = try await service.extract(ocrText: "记得提交周报")
+            XCTFail("CancellationError must propagate")
+        } catch is CancellationError {
+            // Expected
+        } catch {
+            XCTFail("Expected CancellationError, got \(error)")
+        }
+    }
+
+    @MainActor
+    func testReviewSaveUsesQueuedImportIDAndMarksReviewed() throws {
+        let container = try PersistenceContainerFactory.makeInMemory()
+        let context = container.mainContext
+        let queuedID = UUID()
+        try ImportPersistence.save(
+            drafts: [TodoDraft(title: "确认合同")],
+            id: queuedID,
+            fingerprint: "fp-review",
+            needsReview: false,
+            in: context
+        )
+        XCTAssertNotNil(try ImportPersistence.receipt(id: queuedID, in: context))
+        let savedItems = try context.fetch(FetchDescriptor<TodoItem>())
+        XCTAssertEqual(savedItems.count, 1)
+        XCTAssertFalse(savedItems[0].needsReview)
+    }
+
+    func testReminderSchedulerCalculatesLeadTimeMidnightRollbackAndImminentFallback() throws {
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(
+            calendar: calendar, timeZone: calendar.timeZone,
+            year: 2026, month: 7, day: 18, hour: 12, minute: 0
+        )))
+
+        // 1. Standard 15-minute lead time: 15:00 -> 14:45
+        let normal = ReminderScheduler.plannedNotification(
+            dueDay: "2026-07-18",
+            dueTimeMinutes: 15 * 60,
+            isCompleted: false,
+            leadMinutes: 15,
+            now: now,
+            calendar: calendar
+        )
+        XCTAssertEqual(normal?.fireComponents.day, 18)
+        XCTAssertEqual(normal?.fireComponents.hour, 14)
+        XCTAssertEqual(normal?.fireComponents.minute, 45)
+
+        // 2. Midnight rollback: 2026-07-19 00:05 with 15m lead -> 2026-07-18 23:50
+        let midnight = ReminderScheduler.plannedNotification(
+            dueDay: "2026-07-19",
+            dueTimeMinutes: 5,
+            isCompleted: false,
+            leadMinutes: 15,
+            now: now,
+            calendar: calendar
+        )
+        XCTAssertEqual(midnight?.fireComponents.day, 18)
+        XCTAssertEqual(midnight?.fireComponents.hour, 23)
+        XCTAssertEqual(midnight?.fireComponents.minute, 50)
+
+        // 3. Imminent due time (12:02 while lead is 15m and now is 12:00) -> fires at 12:02
+        let imminent = ReminderScheduler.plannedNotification(
+            dueDay: "2026-07-18",
+            dueTimeMinutes: 12 * 60 + 2,
+            isCompleted: false,
+            leadMinutes: 15,
+            now: now,
+            calendar: calendar
+        )
+        XCTAssertEqual(imminent?.fireComponents.hour, 12)
+        XCTAssertEqual(imminent?.fireComponents.minute, 2)
+
+        // 4. Completed or undated returns nil
+        XCTAssertNil(ReminderScheduler.plannedNotification(
+            dueDay: "2026-07-18",
+            dueTimeMinutes: 15 * 60,
+            isCompleted: true,
+            leadMinutes: 15,
+            now: now,
+            calendar: calendar
+        ))
+        XCTAssertNil(ReminderScheduler.plannedNotification(
+            dueDay: nil,
+            dueTimeMinutes: nil,
+            isCompleted: false,
+            leadMinutes: 15,
+            now: now,
+            calendar: calendar
+        ))
+    }
+
     func testTimelineSeparatesOverdueTodayAndUnscheduled() throws {
         let nowComponents = DateComponents(
             calendar: calendar,

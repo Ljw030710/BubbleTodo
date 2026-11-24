@@ -44,12 +44,12 @@ final class BubbleTodoUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["快捷指令自动整理"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts["获取最新截图"].firstMatch.exists)
-        XCTAssertTrue(app.staticTexts["识别并自动保存"].exists)
+        XCTAssertTrue(app.staticTexts["识别并整理"].exists)
         capture("快捷指令完整流程-上")
 
         app.swipeUp()
         XCTAssertTrue(app.staticTexts["快捷指令中的动作顺序"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["已自动保存到时间轴"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["确认后进入时间轴"].waitForExistence(timeout: 3))
         capture("快捷指令完整流程-下")
     }
 
@@ -77,15 +77,18 @@ final class BubbleTodoUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["正在本机整理"].waitForExistence(timeout: 6))
         capture("03-正在本机识别")
 
-        let savedResult = app.staticTexts.matching(
-            NSPredicate(format: "label BEGINSWITH '已自动保存 '")
-        ).firstMatch
-        XCTAssertTrue(savedResult.waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["当前使用 OCR 降级草稿；可在时间轴中继续编辑。"].exists)
-        capture("04-自动保存完成")
+        XCTAssertTrue(app.staticTexts["确认待办"].waitForExistence(timeout: 15))
+        XCTAssertTrue(
+            app.staticTexts["这张截图只做了文字识别，日期和时间可能没有找全，请逐条确认后再保存。"].exists
+        )
+        capture("04-降级结果手动确认")
 
-        app.buttons["查看单时间轴"].tap()
+        let saveButton = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '保存 '")).firstMatch
+        XCTAssertTrue(saveButton.waitForExistence(timeout: 3))
+        saveButton.tap()
+
         XCTAssertTrue(app.staticTexts["泡泡待办"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.matching(identifier: "todoReviewed").firstMatch.waitForExistence(timeout: 3))
         XCTAssertTrue(app.buttons["手动新建"].waitForExistence(timeout: 3))
         capture("05-单时间轴结果")
     }
@@ -100,10 +103,63 @@ final class BubbleTodoUITests: XCTestCase {
         let run = app.buttons["运行“聊天截图转待办”快捷指令"]
         XCTAssertTrue(run.waitForExistence(timeout: 5))
         run.tap()
+
+        // Fallback enters manual ReviewView instead of silently auto-saving
+        XCTAssertTrue(app.staticTexts["确认待办"].waitForExistence(timeout: 20))
+        let saveFirst = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '保存 '")).firstMatch
+        XCTAssertTrue(saveFirst.waitForExistence(timeout: 3))
+        saveFirst.tap()
+
+        XCTAssertTrue(app.buttons["再次导入演示截图"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.matching(identifier: "todoReviewed").firstMatch.waitForExistence(timeout: 5))
+
+        // Duplicate screenshot is intercepted
+        app.buttons["再次导入演示截图"].tap()
+        XCTAssertTrue(app.staticTexts["这张截图已整理过"].waitForExistence(timeout: 5))
+        capture("可靠性-重复截图拦截")
+
+        // Explicit re-import followed by user discard must complete (remove) the queued job
+        app.buttons["仍然重新识别（会新增待办）"].tap()
+        XCTAssertTrue(app.staticTexts["确认待办"].waitForExistence(timeout: 20))
+        app.buttons["返回"].firstMatch.tap()
+        app.buttons["放弃且不保存"].tap()
+        XCTAssertTrue(app.staticTexts["泡泡待办"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["继续处理"].exists)
+
+        // Undo first batch from timeline removes imported items
+        app.buttons["撤销最近一次导入"].tap()
+        app.buttons.matching(identifier: "confirmUndoImport").firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["时间轴还是空的"].waitForExistence(timeout: 5))
+
+        // Leaving mid-recognition pauses the job and allows resuming
+        app.buttons["再次导入演示截图"].tap()
+        XCTAssertTrue(app.staticTexts["正在本机整理"].waitForExistence(timeout: 5))
+        app.buttons["返回"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["继续处理"].waitForExistence(timeout: 5))
+        capture("可靠性-中断后继续处理")
+        app.buttons["继续处理"].tap()
+        XCTAssertTrue(app.staticTexts["确认待办"].waitForExistence(timeout: 20))
+        let saveResumed = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '保存 '")).firstMatch
+        XCTAssertTrue(saveResumed.waitForExistence(timeout: 3))
+        saveResumed.tap()
+        XCTAssertTrue(app.buttons.matching(identifier: "todoReviewed").firstMatch.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testModelShortcutAutoSaveReviewFlagAndUndo() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo-shortcut-auto-save", "-demo-model-output", "-test-import-reliability",
+                               "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launchEnvironment["BUBBLE_DEMO_QUEUE"] = UUID().uuidString
+        app.launch()
+
+        let run = app.buttons["运行“聊天截图转待办”快捷指令"]
+        XCTAssertTrue(run.waitForExistence(timeout: 5))
+        run.tap()
+
         XCTAssertTrue(app.staticTexts["已自动保存 1 条待办"].waitForExistence(timeout: 20))
         app.buttons["查看单时间轴"].tap()
-        XCTAssertTrue(app.buttons["再次导入演示截图"].waitForExistence(timeout: 5))
-        capture("可靠性-待核对时间轴")
+
         let reviewCard = app.buttons.matching(identifier: "todoNeedsReview").firstMatch
         XCTAssertTrue(reviewCard.waitForExistence(timeout: 5))
         reviewCard.tap()
@@ -113,9 +169,9 @@ final class BubbleTodoUITests: XCTestCase {
         reviewToggle.tap()
         app.buttons["完成"].tap()
         XCTAssertTrue(app.buttons.matching(identifier: "todoReviewed").firstMatch.waitForExistence(timeout: 5))
+
         app.buttons["再次导入演示截图"].tap()
         XCTAssertTrue(app.staticTexts["这张截图已整理过"].waitForExistence(timeout: 5))
-        capture("可靠性-重复截图拦截")
         app.buttons["仍然重新识别（会新增待办）"].tap()
         XCTAssertTrue(app.staticTexts["已自动保存 1 条待办"].waitForExistence(timeout: 20))
         let undo = app.buttons["撤销本次导入"]
@@ -123,21 +179,7 @@ final class BubbleTodoUITests: XCTestCase {
         undo.tap()
         app.buttons.matching(identifier: "confirmUndoImport").firstMatch.tap()
         XCTAssertTrue(app.staticTexts["已撤销本次导入"].waitForExistence(timeout: 5))
-        capture("可靠性-撤销完成")
         app.buttons["返回单时间轴"].tap()
-        XCTAssertTrue(app.buttons["撤销最近一次导入"].waitForExistence(timeout: 5))
-        // First batch survives undo of the explicitly repeated second batch.
-        app.buttons["撤销最近一次导入"].tap()
-        app.buttons.matching(identifier: "confirmUndoImport").firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["时间轴还是空的"].waitForExistence(timeout: 5))
-        app.buttons["再次导入演示截图"].tap()
-        XCTAssertTrue(app.staticTexts["正在本机整理"].waitForExistence(timeout: 5))
-        app.buttons["返回"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["继续处理"].waitForExistence(timeout: 5))
-        capture("可靠性-中断后继续处理")
-        app.buttons["继续处理"].tap()
-        XCTAssertTrue(app.staticTexts["已自动保存 1 条待办"].waitForExistence(timeout: 20))
-        app.buttons["查看单时间轴"].tap()
     }
 
     @MainActor
