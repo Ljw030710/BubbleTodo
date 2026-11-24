@@ -7,11 +7,13 @@ struct BubbleTodoApp: App {
 
     init() {
 #if DEBUG
-        let factory: () throws -> ModelContainer = ShortcutAutoSaveDemo.isEnabled
-            ? PersistenceContainerFactory.makeInMemory
-            : PersistenceContainerFactory.makePersistent
+        let useInMemory = ShortcutAutoSaveDemo.isEnabled
         _persistence = StateObject(
-            wrappedValue: PersistenceBootstrapper(makeContainer: factory)
+            wrappedValue: PersistenceBootstrapper {
+                useInMemory
+                    ? try PersistenceContainerFactory.makeInMemory()
+                    : try PersistenceContainerFactory.makePersistent()
+            }
         )
 #else
         _persistence = StateObject(wrappedValue: PersistenceBootstrapper())
@@ -25,6 +27,7 @@ struct BubbleTodoApp: App {
     }
 }
 
+@MainActor
 final class PersistenceBootstrapper: ObservableObject {
     enum State {
         case loading

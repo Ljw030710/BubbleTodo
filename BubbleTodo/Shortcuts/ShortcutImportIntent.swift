@@ -2,13 +2,13 @@ import AppIntents
 import Foundation
 
 struct OrganizeChatScreenshotIntent: AppIntent {
-    static var title: LocalizedStringResource = "整理聊天截图"
-    static var description = IntentDescription(
+    static let title: LocalizedStringResource = "整理聊天截图"
+    static let description = IntentDescription(
         "接收一张聊天截图，在泡泡待办中本地识别；结果可靠时自动保存，否则请你确认后保存。",
         categoryName: "截图待办",
         searchKeywords: ["聊天", "截图", "待办", "整理"]
     )
-    static var openAppWhenRun = true
+    static let openAppWhenRun = true
 
     @available(iOS 26.0, *)
     static var supportedModes: IntentModes { .foreground(.immediate) }
@@ -51,5 +51,5 @@ struct BubbleTodoAppShortcuts: AppShortcutsProvider {
         )
     }
 
-    static var shortcutTileColor: ShortcutTileColor = .yellow
+    static let shortcutTileColor: ShortcutTileColor = .yellow
 }

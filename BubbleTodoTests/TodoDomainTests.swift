@@ -217,6 +217,7 @@ final class TodoDomainTests: XCTestCase {
         XCTAssertEqual(sections.first?.items.first?.title, "上午事项")
     }
 
+    @MainActor
     func testPersistenceFailureIsExposedInsteadOfUsingTemporaryStorage() {
         let bootstrapper = PersistenceBootstrapper {
             throw TestError.unavailable

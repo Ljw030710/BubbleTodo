@@ -6,7 +6,7 @@ enum ReminderScheduler {
     static let defaultLeadMinutes = 15
     static let supportedLeadMinutes = [0, 5, 15, 30]
 
-    struct PlannedNotification: Equatable {
+    struct PlannedNotification: Equatable, Sendable {
         let fireComponents: DateComponents
         let body: String
     }

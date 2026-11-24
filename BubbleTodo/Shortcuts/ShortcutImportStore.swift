@@ -44,12 +44,11 @@ actor ShortcutImportStore {
         let receivedAt: Date
     }
 
-    private let fileManager: FileManager
     private let directoryURL: URL
 
-    init(fileManager: FileManager = .default, directoryURL: URL? = nil) {
-        self.fileManager = fileManager
-        self.directoryURL = directoryURL ?? fileManager.urls(
+    init(directoryURL: URL? = nil) {
+        let fm = FileManager.default
+        self.directoryURL = directoryURL ?? fm.urls(
             for: .applicationSupportDirectory, in: .userDomainMask
         ).first!.appendingPathComponent("ShortcutImports", isDirectory: true)
     }
@@ -77,7 +76,7 @@ actor ShortcutImportStore {
         records.append(record)
         do { try persist(records) }
         catch {
-            try? fileManager.removeItem(at: imageURL(record.id))
+            try? FileManager.default.removeItem(at: imageURL(record.id))
             throw error
         }
         await notify()
@@ -105,7 +104,7 @@ actor ShortcutImportStore {
         records.removeAll { $0.id == id }
         // Commit acknowledgement first; cleanup failure cannot recreate a finished job.
         try persist(records)
-        try? fileManager.removeItem(at: imageURL(id))
+        try? FileManager.default.removeItem(at: imageURL(id))
     }
 
     func pause(_ id: UUID) throws {
@@ -129,7 +128,7 @@ actor ShortcutImportStore {
     }
 
     private func prepareDirectory() throws {
-        try fileManager.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
     }
 
     private func persist(_ records: [Record]) throws {
@@ -138,11 +137,12 @@ actor ShortcutImportStore {
     }
 
     private func loadRecords() throws -> [Record] {
-        if fileManager.fileExists(atPath: indexURL.path) {
+        let fm = FileManager.default
+        if fm.fileExists(atPath: indexURL.path) {
             return try JSONDecoder().decode([Record].self, from: Data(contentsOf: indexURL))
         }
         let legacyURL = directoryURL.appendingPathComponent("pending-import.json")
-        guard fileManager.fileExists(atPath: legacyURL.path) else { return [] }
+        guard fm.fileExists(atPath: legacyURL.path) else { return [] }
         let legacy = try JSONDecoder().decode(LegacyRecord.self, from: Data(contentsOf: legacyURL))
         let oldImageURL = directoryURL.appendingPathComponent("pending-image.data")
         let data = try Data(contentsOf: oldImageURL)
@@ -151,8 +151,8 @@ actor ShortcutImportStore {
                             fingerprint: ScreenshotFingerprint.make(data), paused: false)
         try data.write(to: imageURL(record.id), options: .atomic)
         try persist([record])
-        try? fileManager.removeItem(at: legacyURL)
-        try? fileManager.removeItem(at: oldImageURL)
+        try? fm.removeItem(at: legacyURL)
+        try? fm.removeItem(at: oldImageURL)
         return [record]
     }
 
@@ -163,7 +163,7 @@ actor ShortcutImportStore {
     }
 }
 
-enum ShortcutImportError: LocalizedError {
+enum ShortcutImportError: LocalizedError, Sendable {
     case emptyImage, imageTooLarge, couldNotStoreImage, corruptedHandoff, queueFull
 
     var errorDescription: String? {
