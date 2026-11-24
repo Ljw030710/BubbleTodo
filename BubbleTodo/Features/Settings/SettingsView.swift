@@ -35,7 +35,7 @@ struct SettingsView: View {
                         )
                         divider
                         settingsLabel(
-                            "快捷指令来源会自动识别并保存",
+                            "快捷指令来源会在本机识别，降级草稿先确认再保存",
                             icon: "bolt.fill",
                             color: .brandOrange
                         )

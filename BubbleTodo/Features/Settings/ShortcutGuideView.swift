@@ -60,10 +60,10 @@ struct ShortcutGuideView: View {
 
     private var intro: some View {
         VStack(alignment: .leading, spacing: 9) {
-            BubblePill(text: "自动保存已开启", color: .successGreen.opacity(0.22))
-            Text("一条捷径，聊天约定自动进时间轴")
+            BubblePill(text: "本机识别", color: .successGreen.opacity(0.22))
+            Text("一条捷径，聊天约定轻松进时间轴")
                 .font(.system(.title, design: .rounded, weight: .bold))
-            Text("快捷指令负责拿到最新截图；泡泡待办负责本机 OCR、模型整理和自动保存。")
+            Text("快捷指令负责拿到最新截图；泡泡待办负责本机识别和整理，识别不完整时会请你确认。")
                 .font(.body)
                 .foregroundStyle(Color.bubbleMuted)
                 .lineSpacing(4)
@@ -94,8 +94,8 @@ struct ShortcutGuideView: View {
                 number: "3",
                 symbol: "checkmark.circle.fill",
                 color: .successGreen,
-                title: "识别并自动保存",
-                detail: "本机完成 OCR 与模型推理，结果直接进入单时间轴。"
+                title: "识别并整理",
+                detail: "本机完成识别；模型结果可靠时自动保存，降级草稿会请你确认后再入库。"
             )
         }
     }
@@ -132,7 +132,7 @@ struct ShortcutGuideView: View {
             HStack(spacing: 8) {
                 statusPill("读取文字", color: .accentCyan.opacity(0.72))
                 statusPill("理解约定", color: .brandYellow)
-                statusPill("自动保存", color: .successGreen.opacity(0.30))
+                statusPill("确认保存", color: .successGreen.opacity(0.30))
             }
 
             HStack(spacing: 12) {
@@ -140,9 +140,9 @@ struct ShortcutGuideView: View {
                     .font(.title)
                     .foregroundStyle(Color.successGreen)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("已自动保存到时间轴")
+                    Text("确认后进入时间轴")
                         .font(.headline)
-                    Text("完成页会显示本次保存的数量和事项摘要。")
+                    Text("降级识别会展示候选草稿供你核对；接入本地模型后可直接自动保存。")
                         .font(.subheadline)
                         .foregroundStyle(Color.bubbleMuted)
                 }

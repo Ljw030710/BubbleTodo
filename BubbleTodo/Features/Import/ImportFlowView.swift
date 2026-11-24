@@ -31,6 +31,7 @@ struct ImportFlowView: View {
     @State private var shortcutSaveState: ShortcutSaveState = .waiting
     @State private var duplicateReceipt: ImportReceipt?
     @State private var savedImportID: UUID?
+    @State private var userDiscarded = false
     @State private var operationError: String?
     @State private var isFinishing = false
     @State private var showingUndo = false
@@ -60,15 +61,22 @@ struct ImportFlowView: View {
             case .readingText, .extracting:
                 processingState
             case .review:
-                if entryMode == .shortcutAutomatic {
+                if entryMode == .shortcutAutomatic && !viewModel.usedFallback {
                     shortcutResultState
                 } else {
                     ReviewView(
                         drafts: viewModel.drafts,
                         usedFallback: viewModel.usedFallback,
                         fingerprint: viewModel.imageFingerprint,
-                        onFinished: finishImport,
-                        onDiscard: finishImport
+                        importID: entryMode == .shortcutAutomatic ? queuedImportID : nil,
+                        onSaved: { id in
+                            savedImportID = id
+                            finishImport()
+                        },
+                        onDiscard: {
+                            userDiscarded = true
+                            finishImport()
+                        }
                     )
                 }
             case .failed:
@@ -82,7 +90,8 @@ struct ImportFlowView: View {
             viewModel.load(photo: item)
         }
         .onChange(of: viewModel.stage) { _, stage in
-            guard entryMode == .shortcutAutomatic, stage == .review else { return }
+            guard entryMode == .shortcutAutomatic, stage == .review,
+                  !viewModel.usedFallback else { return }
             saveShortcutDraftsAutomatically()
         }
         .task {
@@ -350,16 +359,6 @@ struct ImportFlowView: View {
                 }
             }
 
-            if viewModel.usedFallback {
-                Label(
-                    "当前使用 OCR 降级草稿；可在时间轴中继续编辑。",
-                    systemImage: "exclamationmark.triangle.fill"
-                )
-                .font(.footnote)
-                .foregroundStyle(Color.brandOrange)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .brandCard(padding: 13)
-            }
             Button("撤销本次导入", role: .destructive) { showingUndo = true }
                 .frame(minHeight: 44)
         }
@@ -602,6 +601,7 @@ struct ImportFlowView: View {
 
     private func beginRecognition(allowDuplicate: Bool = false) {
         guard let hash = viewModel.imageFingerprint else { return }
+        userDiscarded = false
         do {
             // A committed batch wins even if the process died before queue acknowledgement.
             if let id = queuedImportID,
@@ -621,7 +621,8 @@ struct ImportFlowView: View {
     }
 
     private func saveShortcutDraftsAutomatically() {
-        guard entryMode == .shortcutAutomatic, shortcutSaveState == .waiting,
+        guard entryMode == .shortcutAutomatic, !viewModel.usedFallback,
+              shortcutSaveState == .waiting,
               let hash = viewModel.imageFingerprint else { return }
         let drafts = viewModel.drafts.filter {
             !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -631,7 +632,7 @@ struct ImportFlowView: View {
         do {
             let receipt = try ImportPersistence.save(
                 drafts: drafts, id: importID, fingerprint: hash,
-                needsReview: viewModel.usedFallback, in: modelContext
+                needsReview: true, in: modelContext
             )
             savedImportID = importID
             shortcutSaveState = receipt.wasUndone ? .undone :
@@ -658,7 +659,7 @@ struct ImportFlowView: View {
         Task { @MainActor in
             do {
                 if let id = queuedImportID {
-                    if savedImportID != nil || duplicateReceipt != nil {
+                    if savedImportID != nil || duplicateReceipt != nil || userDiscarded {
                         try await ShortcutImportStore.shared.complete(id)
                     } else {
                         // Leaving an unfinished flow pauses it instead of discarding its image.

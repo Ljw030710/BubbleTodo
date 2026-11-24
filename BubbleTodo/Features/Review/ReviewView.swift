@@ -19,7 +19,8 @@ struct ReviewView: View {
 
     let usedFallback: Bool
     let fingerprint: String?
-    let onFinished: () -> Void
+    let importID: UUID?
+    let onSaved: (UUID) -> Void
     let onDiscard: () -> Void
 
     @State private var rows: [ReviewRow]
@@ -32,12 +33,14 @@ struct ReviewView: View {
         drafts: [TodoDraft],
         usedFallback: Bool,
         fingerprint: String? = nil,
-        onFinished: @escaping () -> Void,
+        importID: UUID? = nil,
+        onSaved: @escaping (UUID) -> Void,
         onDiscard: @escaping () -> Void
     ) {
         self.usedFallback = usedFallback
         self.fingerprint = fingerprint
-        self.onFinished = onFinished
+        self.importID = importID
+        self.onSaved = onSaved
         self.onDiscard = onDiscard
         _rows = State(initialValue: drafts.map(ReviewRow.init))
     }
@@ -160,7 +163,7 @@ struct ReviewView: View {
                 .foregroundStyle(Color.accentCyan)
             Text("没有待办需要确认")
                 .font(.headline)
-            Text("模型没有识别到明确安排。你可以手动添加一条，或结束本次导入。")
+            Text("这张截图里没有识别到明确安排。你可以手动添加一条，或结束本次导入。")
                 .font(.subheadline)
                 .foregroundStyle(Color.bubbleMuted)
                 .multilineTextAlignment(.center)
@@ -174,7 +177,7 @@ struct ReviewView: View {
             Image(systemName: usedFallback ? "exclamationmark.triangle.fill" : "checkmark.shield.fill")
                 .foregroundStyle(usedFallback ? Color.brandOrange : Color.successGreen)
             Text(usedFallback
-                 ? "真实小模型尚未接入；当前内容来自 OCR 降级草稿，请逐条编辑确认。"
+                 ? "这张截图只做了文字识别，日期和时间可能没有找全，请逐条确认后再保存。"
                  : "本地模型可能误解人名、相对日期或已取消的安排。保存前请确认标题、日期和时间。")
                 .font(.footnote)
                 .foregroundStyle(Color.bubbleMuted)
@@ -223,13 +226,17 @@ struct ReviewView: View {
 
         isSaving = true
         saveError = nil
-        let importID = UUID()
+        let id = importID ?? UUID()
         do {
-            try ImportPersistence.save(drafts: selectedDrafts, id: importID,
-                fingerprint: fingerprint ?? importID.uuidString, needsReview: false,
-                in: modelContext)
+            try ImportPersistence.save(
+                drafts: selectedDrafts,
+                id: id,
+                fingerprint: fingerprint ?? id.uuidString,
+                needsReview: false,
+                in: modelContext
+            )
             isSaving = false
-            onFinished()
+            onSaved(id)
         } catch {
             modelContext.rollback()
             isSaving = false

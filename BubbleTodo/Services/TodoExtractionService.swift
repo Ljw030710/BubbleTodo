@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 
 struct ExtractionResult {
     let drafts: [TodoDraft]
@@ -30,7 +31,21 @@ enum ModelOutputError: LocalizedError {
 }
 
 actor TodoExtractionService {
-    private let runner = CoreMLRawModelRunner()
+    typealias ModelRunner = @Sendable (ExtractionRequest) async throws -> (json: String, modelVersion: String)
+
+    private static let logger = Logger(subsystem: "com.hygge.BubbleTodo", category: "extraction")
+    private let runModel: ModelRunner
+
+    init(runModel: ModelRunner? = nil) {
+        if let runModel {
+            self.runModel = runModel
+        } else {
+            let runner = CoreMLRawModelRunner()
+            self.runModel = { request in
+                try await runner.run(request: request)
+            }
+        }
+    }
 
     func extract(
         ocrText: String,
@@ -53,16 +68,34 @@ actor TodoExtractionService {
             ocrText: ocrText
         )
 
+#if DEBUG
+        if let demoJSON = ShortcutAutoSaveDemo.simulatedModelOutputJSON {
+            do {
+                let drafts = try StrictModelOutputDecoder.decode(
+                    Data(demoJSON.utf8),
+                    modelVersion: "demo-model-1.0"
+                )
+                return ExtractionResult(drafts: drafts, usedFallback: false)
+            } catch {
+                Self.logger.error("Simulated model output invalid, falling back: \(String(describing: type(of: error)), privacy: .public)")
+                return fallbackResult(ocrText: ocrText)
+            }
+        }
+#endif
+
         do {
-            let output = try await runner.run(request: request)
+            let output = try await runModel(request)
             let drafts = try StrictModelOutputDecoder.decode(
                 Data(output.json.utf8),
                 modelVersion: output.modelVersion
             )
             return ExtractionResult(drafts: drafts, usedFallback: false)
-        } catch ModelRuntimeError.manifestMissing {
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch ModelRuntimeError.manifestMissing, ModelRuntimeError.modelMissing {
             return fallbackResult(ocrText: ocrText)
-        } catch ModelRuntimeError.modelMissing {
+        } catch {
+            Self.logger.error("Model extraction failed, falling back to OCR rules: \(String(describing: type(of: error)), privacy: .public)")
             return fallbackResult(ocrText: ocrText)
         }
     }
@@ -73,50 +106,77 @@ actor TodoExtractionService {
             .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
 
-        let ignoredChrome = Set([
-            "输入消息", "发送", "更多", "返回", "产品项目群", "4人"
-        ])
-        let meaningfulLines = lines.filter { line in
-            let compact = line.replacingOccurrences(of: " ", with: "")
-            guard compact.count >= 2,
-                  !ignoredChrome.contains(compact),
-                  compact.range(of: #"^\d{1,2}:\d{2}$"#, options: .regularExpression) == nil,
-                  compact.range(of: #"^[<>…·•._-]+$"#, options: .regularExpression) == nil else {
-                return false
+        let ignoredChrome: Set<String> = [
+            "输入消息", "发送", "更多", "返回", "按住说话", "表情"
+        ]
+
+        func isMemberCount(_ compact: String) -> Bool {
+            compact.range(of: #"^[（(]\d{1,4}[)）]人?$|^\d{1,4}人$"#, options: .regularExpression) != nil
+        }
+
+        func isChrome(_ compact: String) -> Bool {
+            if ignoredChrome.contains(compact) { return true }
+            if isMemberCount(compact) { return true }
+            // Group title with inline member count, e.g. "周末徒步群(12)"
+            if compact.range(of: #"^.{1,20}[（(]\d{1,4}[)）]$"#, options: .regularExpression) != nil { return true }
+            // Status bar & standalone chat timestamps
+            if compact.range(of: #"^\d{1,2}:\d{2}$|^\d{1,3}%$|^(5G|4G|LTE|Wi-?Fi)$"#, options: .regularExpression) != nil {
+                return true
             }
-            return compact.range(of: #"[\p{L}\p{N}]"#, options: .regularExpression) != nil
+            if compact.range(of: #"^(?:\d{4}年)?\d{1,2}月\d{1,2}日\d{1,2}:\d{2}$"#, options: .regularExpression) != nil {
+                return true
+            }
+            return false
+        }
+
+        var meaningfulLines: [String] = []
+        for (index, line) in lines.enumerated() {
+            let compact = line.replacingOccurrences(of: " ", with: "")
+            // If the immediately following line is a group member count (e.g. "4 人" or "(12)"),
+            // this short header line is the chat group title in the navigation bar.
+            if index + 1 < lines.count {
+                let nextCompact = lines[index + 1].replacingOccurrences(of: " ", with: "")
+                if compact.count <= 20, isMemberCount(nextCompact) {
+                    continue
+                }
+            }
+            guard compact.count >= 2,
+                  !isChrome(compact),
+                  compact.range(of: #"^[<>…·•._-]+$"#, options: .regularExpression) == nil,
+                  compact.range(of: #"[\p{L}\p{N}]"#, options: .regularExpression) != nil else {
+                continue
+            }
+            meaningfulLines.append(line)
         }
 
         let actionMarkers = [
             "记得", "别忘", "确认", "提交", "参加", "预约", "联系", "回复",
             "购买", "开会", "见面", "提醒", "完成", "发送", "带上", "发", "买"
         ]
-        let actionIndex = meaningfulLines.firstIndex { line in
+        guard let actionIndex = meaningfulLines.firstIndex(where: { line in
             actionMarkers.contains { line.contains($0) }
+        }) else {
+            return ExtractionResult(drafts: [], usedFallback: true)
         }
 
+        let actionLine = meaningfulLines[actionIndex]
         let candidate: String
-        if let actionIndex {
-            let actionLine = meaningfulLines[actionIndex]
-            if actionLine.count <= 14, actionIndex > 0 {
-                let previousLine = meaningfulLines[actionIndex - 1]
-                let sentenceEndings = CharacterSet(charactersIn: "。！？!?；;")
-                let previousEndsSentence = previousLine.unicodeScalars.last.map {
-                    sentenceEndings.contains($0)
-                } ?? true
-                let combined = previousLine + actionLine
-                candidate = !previousEndsSentence && combined.count <= 60
-                    ? combined
-                    : actionLine
-            } else {
-                candidate = actionLine
-            }
+        if actionLine.count <= 14, actionIndex > 0 {
+            let previousLine = meaningfulLines[actionIndex - 1]
+            let sentenceEndings = CharacterSet(charactersIn: "。！？!?；;")
+            let previousEndsSentence = previousLine.unicodeScalars.last.map {
+                sentenceEndings.contains($0)
+            } ?? true
+            let combined = previousLine + actionLine
+            candidate = !previousEndsSentence && combined.count <= 60
+                ? combined
+                : actionLine
         } else {
-            candidate = meaningfulLines.first ?? "确认聊天中的安排"
+            candidate = actionLine
         }
 
         let title = String(candidate.prefix(60))
-        let notePrefix = "模型尚未接入；请根据 OCR 原文人工确认："
+        let notePrefix = "请结合原文核对："
         let remaining = max(0, 120 - notePrefix.count)
         let compactText = ocrText.replacingOccurrences(of: "\n", with: " ")
         let note = notePrefix + String(compactText.prefix(remaining))

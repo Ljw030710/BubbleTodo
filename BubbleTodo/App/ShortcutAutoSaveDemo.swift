@@ -4,9 +4,17 @@ import UIKit
 
 enum ShortcutAutoSaveDemo {
     static let launchArgument = "-demo-shortcut-auto-save"
+    static let modelOutputArgument = "-demo-model-output"
 
     static var isEnabled: Bool {
         ProcessInfo.processInfo.arguments.contains(launchArgument)
+    }
+
+    static var simulatedModelOutputJSON: String? {
+        guard ProcessInfo.processInfo.arguments.contains(modelOutputArgument) else {
+            return nil
+        }
+        return #"{"items":[{"title":"先把评审材料发群里","date":null,"time":null,"note":"7月21日下午两点半，会议室改到B302"}]}"#
     }
 
     @MainActor
