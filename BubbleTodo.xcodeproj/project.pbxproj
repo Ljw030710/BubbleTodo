@@ -31,6 +31,7 @@
 		200000000000000000000015 /* ShortcutAutoSaveDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000016 /* ShortcutAutoSaveDemo.swift */; };
 		200000000000000000000011 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000011 /* Assets.xcassets */; };
 		200000000000000000000016 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000017 /* PrivacyInfo.xcprivacy */; };
+		200000000000000000000019 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 30000000000000000000001A /* Localizable.xcstrings */; };
 		200000000000000000000020 /* TodoDomainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000020 /* TodoDomainTests.swift */; };
 		200000000000000000000021 /* BubbleTodoUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000021 /* BubbleTodoUITests.swift */; };
 /* End PBXBuildFile section */
@@ -80,6 +81,7 @@
 		300000000000000000000016 /* ShortcutAutoSaveDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutAutoSaveDemo.swift; sourceTree = "<group>"; };
 		300000000000000000000011 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		300000000000000000000017 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		30000000000000000000001A /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		300000000000000000000012 /* README_打开Xcode.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "README_打开Xcode.md"; sourceTree = "<group>"; };
 		300000000000000000000020 /* TodoDomainTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoDomainTests.swift; sourceTree = "<group>"; };
 		300000000000000000000021 /* BubbleTodoUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BubbleTodoUITests.swift; sourceTree = "<group>"; };
@@ -260,6 +262,7 @@
 			children = (
 				300000000000000000000011 /* Assets.xcassets */,
 				300000000000000000000017 /* PrivacyInfo.xcprivacy */,
+				30000000000000000000001A /* Localizable.xcstrings */,
 				100000000000000000000019 /* Models */,
 			);
 			path = BubbleTodo/Resources;
@@ -427,6 +430,7 @@
 			files = (
 				200000000000000000000011 /* Assets.xcassets in Resources */,
 				200000000000000000000016 /* PrivacyInfo.xcprivacy in Resources */,
+				200000000000000000000019 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

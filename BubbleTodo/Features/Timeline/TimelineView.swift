@@ -159,10 +159,13 @@ struct TimelineView: View {
     }
 
     private var todayHeader: String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh-Hans-CN")
-        formatter.dateFormat = "M月d日 · EEEE"
-        return formatter.string(from: .now)
+        Date.now.formatted(
+            .dateTime
+                .locale(.autoupdatingCurrent)
+                .month()
+                .day()
+                .weekday(.wide)
+        )
     }
 
     private func timelineSectionHeader(_ section: TodoTimelineSection) -> some View {

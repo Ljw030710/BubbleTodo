@@ -66,7 +66,6 @@ struct TodoEditorView: View {
         }
         .disabled(isBusy)
         .bubblePage()
-        .preferredColorScheme(.light)
         .onChange(of: hasDate) { _, enabled in
             if !enabled { hasTime = false }
         }

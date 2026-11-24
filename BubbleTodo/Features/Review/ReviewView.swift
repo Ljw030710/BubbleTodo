@@ -326,7 +326,7 @@ private struct ReviewCandidateCard: View {
 
     private func compactDisplayDay(_ day: String) -> String {
         guard let date = TodoDate.date(from: day) else { return day }
-        return date.formatted(.dateTime.locale(Locale(identifier: "zh-Hans-CN")).month().day())
+        return date.formatted(.dateTime.locale(.autoupdatingCurrent).month().day())
     }
 }
 
@@ -415,7 +415,6 @@ private struct DraftEditorView: View {
             .scrollIndicators(.hidden)
         }
         .bubblePage()
-        .preferredColorScheme(.light)
         .onChange(of: hasDate) { _, enabled in
             if !enabled { hasTime = false }
         }

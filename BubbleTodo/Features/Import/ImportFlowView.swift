@@ -85,7 +85,6 @@ struct ImportFlowView: View {
             }
         }
         .bubblePage()
-        .preferredColorScheme(.light)
         .onChange(of: selectedPhoto) { _, item in
             viewModel.load(photo: item)
         }
@@ -753,6 +752,5 @@ private struct DateAnchorSheet: View {
             }
         }
         .presentationDetents([.medium])
-        .preferredColorScheme(.light)
     }
 }

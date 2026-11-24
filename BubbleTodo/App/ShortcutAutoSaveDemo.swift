@@ -21,6 +21,7 @@ enum ShortcutAutoSaveDemo {
     static func makeScreenshotData() -> Data? {
         let renderer = ImageRenderer(
             content: DemoChatScreenshotContent()
+                .environment(\.colorScheme, .light)
                 .frame(width: 390, height: 740)
         )
         renderer.scale = 3
@@ -45,6 +46,7 @@ struct ShortcutDemoSourceView: View {
                 }
 
                 DemoChatScreenshotContent()
+                    .environment(\.colorScheme, .light)
                     .frame(height: 540)
                     .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                     .overlay {
@@ -85,7 +87,6 @@ struct ShortcutDemoSourceView: View {
         .scrollIndicators(.hidden)
         .bubblePage()
         .toolbar(.hidden, for: .navigationBar)
-        .preferredColorScheme(.light)
     }
 }
 

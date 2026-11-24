@@ -1,6 +1,6 @@
 import Foundation
 
-struct TodoDraft: Identifiable, Hashable {
+struct TodoDraft: Identifiable, Hashable, Sendable {
     var id: UUID = UUID()
     var title: String
     var dueDay: String?
@@ -59,11 +59,11 @@ enum TodoDate {
         return calendar.date(byAdding: .minute, value: minutes, to: start) ?? .now
     }
 
-    static func displayDay(_ day: String) -> String {
+    static func displayDay(_ day: String, locale: Locale = .autoupdatingCurrent) -> String {
         guard let date = date(from: day) else { return day }
         return date.formatted(
             .dateTime
-                .locale(Locale(identifier: "zh-Hans-CN"))
+                .locale(locale)
                 .month(.wide)
                 .day()
                 .weekday(.wide)

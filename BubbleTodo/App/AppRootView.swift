@@ -43,7 +43,6 @@ struct AppRootView: View {
 #endif
         }
         .tint(.brandAccent)
-        .preferredColorScheme(.light)
         .fullScreenCover(
             item: $shortcutImportPayload,
             onDismiss: {
@@ -256,17 +255,18 @@ private struct OnboardingView: View {
 }
 
 private enum WelcomePalette {
-    static let cream = Color(red: 1, green: 248 / 255, blue: 232 / 255)
-    static let surface = Color(red: 1, green: 254 / 255, blue: 251 / 255)
-    static let ink = Color(red: 36 / 255, green: 34 / 255, blue: 29 / 255)
-    static let muted = Color(red: 120 / 255, green: 114 / 255, blue: 103 / 255)
-    static let tertiary = Color(red: 157 / 255, green: 148 / 255, blue: 131 / 255)
-    static let line = Color(red: 233 / 255, green: 223 / 255, blue: 204 / 255)
-    static let yellow = Color(red: 1, green: 212 / 255, blue: 71 / 255)
-    static let yellowDeep = Color(red: 247 / 255, green: 189 / 255, blue: 18 / 255)
-    static let coral = Color(red: 1, green: 110 / 255, blue: 85 / 255)
-    static let cyan = Color(red: 84 / 255, green: 189 / 255, blue: 210 / 255)
-    static let purple = Color(red: 147 / 255, green: 119 / 255, blue: 231 / 255)
+    static let cream = Color.brandCream
+    static let surface = Color.bubbleSurface
+    static let ink = Color.bubbleInk
+    static let onYellow = Color.bubbleOnYellow
+    static let muted = Color.bubbleMuted
+    static let tertiary = Color.bubbleTertiary
+    static let line = Color.bubbleLine
+    static let yellow = Color.brandYellow
+    static let yellowDeep = Color(red: 214 / 255, green: 158 / 255, blue: 12 / 255)
+    static let coral = Color.welcomeCoral
+    static let cyan = Color.accentCyan
+    static let purple = Color.accentPurple
 }
 
 private struct ScheduleBrandMark: View {
@@ -276,7 +276,7 @@ private struct ScheduleBrandMark: View {
                 Circle()
                     .fill(WelcomePalette.yellow)
                 Circle()
-                    .stroke(WelcomePalette.ink, lineWidth: 1.6)
+                    .stroke(WelcomePalette.onYellow, lineWidth: 1.6)
 
                 Canvas { context, size in
                     var smile = Path()
@@ -286,7 +286,7 @@ private struct ScheduleBrandMark: View {
                         control1: CGPoint(x: size.width * 0.31, y: size.height * 0.78),
                         control2: CGPoint(x: size.width * 0.69, y: size.height * 0.78)
                     )
-                    context.stroke(smile, with: .color(WelcomePalette.ink), lineWidth: 1.7)
+                    context.stroke(smile, with: .color(WelcomePalette.onYellow), lineWidth: 1.7)
                 }
                 .padding(5)
             }
@@ -306,7 +306,7 @@ private struct ScheduleWelcomeButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline.weight(.bold))
-            .foregroundStyle(WelcomePalette.ink)
+            .foregroundStyle(WelcomePalette.onYellow)
             .frame(maxWidth: .infinity, minHeight: 56)
             .background(
                 ZStack {
@@ -428,10 +428,10 @@ private struct ScheduleWelcomeIllustration: View {
 
             let mascot = Path(ellipseIn: rect(127, 105, 88, 92))
             context.fill(mascot, with: .color(WelcomePalette.yellow))
-            context.stroke(mascot, with: .color(WelcomePalette.ink), lineWidth: 2.2 * scale)
+            context.stroke(mascot, with: .color(WelcomePalette.onYellow), lineWidth: 2.2 * scale)
 
-            context.fill(Path(rect(157, 142, 4, 10)), with: .color(WelcomePalette.ink))
-            context.fill(Path(rect(184, 140, 4, 10)), with: .color(WelcomePalette.ink))
+            context.fill(Path(rect(157, 142, 4, 10)), with: .color(WelcomePalette.onYellow))
+            context.fill(Path(rect(184, 140, 4, 10)), with: .color(WelcomePalette.onYellow))
 
             var smile = Path()
             smile.move(to: point(158, 166))
@@ -440,7 +440,7 @@ private struct ScheduleWelcomeIllustration: View {
                 control1: point(165, 181),
                 control2: point(181, 181)
             )
-            context.stroke(smile, with: .color(WelcomePalette.ink), lineWidth: 2.2 * scale)
+            context.stroke(smile, with: .color(WelcomePalette.onYellow), lineWidth: 2.2 * scale)
 
             // Purple pebble.
             var pebble = Path()

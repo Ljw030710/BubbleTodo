@@ -40,7 +40,6 @@ struct ShortcutGuideView: View {
             .padding(.bottom, 12)
             .background(Color.brandCream.opacity(0.97))
         }
-        .preferredColorScheme(.light)
     }
 
     private var guideHeader: some View {
@@ -131,7 +130,7 @@ struct ShortcutGuideView: View {
 
             HStack(spacing: 8) {
                 statusPill("读取文字", color: .accentCyan.opacity(0.72))
-                statusPill("理解约定", color: .brandYellow)
+                statusPill("理解约定", color: .brandYellow, foreground: .bubbleOnYellow)
                 statusPill("确认保存", color: .successGreen.opacity(0.30))
             }
 
@@ -188,7 +187,7 @@ struct ShortcutGuideView: View {
             .overlay(alignment: .topLeading) {
                 Text(number)
                     .font(.caption2.weight(.black))
-                    .foregroundStyle(Color.bubbleInk)
+                    .foregroundStyle(Color.bubbleOnYellow)
                     .frame(width: 20, height: 20)
                     .background(Color.brandYellow, in: Circle())
                     .offset(x: -5, y: -5)
@@ -239,10 +238,10 @@ struct ShortcutGuideView: View {
         .background(Color.brandCream.opacity(0.42), in: RoundedRectangle(cornerRadius: 14))
     }
 
-    private func statusPill(_ title: String, color: Color) -> some View {
+    private func statusPill(_ title: String, color: Color, foreground: Color = .bubbleInk) -> some View {
         Text(title)
             .font(.caption2.weight(.bold))
-            .foregroundStyle(Color.bubbleInk)
+            .foregroundStyle(foreground)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 9)
             .background(color, in: Capsule())

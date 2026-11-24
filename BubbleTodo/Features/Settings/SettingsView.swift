@@ -129,7 +129,6 @@ struct SettingsView: View {
             .scrollIndicators(.hidden)
         }
         .bubblePage()
-        .preferredColorScheme(.light)
         .onChange(of: reminderLeadMinutes) { _, newValue in
             ReminderScheduler.rescheduleAll(items, leadMinutes: newValue)
         }

@@ -10,13 +10,16 @@ extension Color {
     static let brandOrange = Color("BrandOrange")
     static let successGreen = Color("SuccessGreen")
 
-    static let bubbleInk = Color(red: 28 / 255, green: 28 / 255, blue: 30 / 255)
-    static let bubbleMuted = Color(red: 110 / 255, green: 110 / 255, blue: 115 / 255)
-    static let bubbleSurface = Color.white
-    static let bubbleField = Color(red: 250 / 255, green: 246 / 255, blue: 234 / 255)
-    static let bubbleLine = Color(red: 225 / 255, green: 211 / 255, blue: 173 / 255)
-    static let bubbleDanger = Color(red: 217 / 255, green: 74 / 255, blue: 69 / 255)
-    static let completedGray = Color(red: 142 / 255, green: 142 / 255, blue: 147 / 255)
+    static let bubbleInk = Color("BubbleInk")
+    static let bubbleOnYellow = Color("BubbleOnYellow")
+    static let bubbleMuted = Color("BubbleMuted")
+    static let bubbleTertiary = Color("BubbleTertiary")
+    static let bubbleSurface = Color("BubbleSurface")
+    static let bubbleField = Color("BubbleField")
+    static let bubbleLine = Color("BubbleLine")
+    static let bubbleDanger = Color("BubbleDanger")
+    static let completedGray = Color("CompletedGray")
+    static let welcomeCoral = Color("WelcomeCoral")
 }
 
 enum BubbleLayout {
@@ -33,7 +36,7 @@ struct PrimaryActionButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline.weight(.bold))
-            .foregroundStyle(Color.bubbleInk.opacity(isEnabled ? 1 : 0.45))
+            .foregroundStyle(Color.bubbleOnYellow.opacity(isEnabled ? 1 : 0.45))
             .frame(maxWidth: .infinity, minHeight: BubbleLayout.primaryHeight)
             .padding(.horizontal, 18)
             .background(
@@ -125,10 +128,10 @@ struct BubbleBrandMark: View {
         HStack(spacing: 9) {
             ZStack {
                 Circle().fill(Color.brandYellow)
-                Circle().stroke(Color.bubbleInk, lineWidth: 1.25)
+                Circle().stroke(Color.bubbleOnYellow, lineWidth: 1.25)
                 Image(systemName: "checkmark")
                     .font(.caption.weight(.black))
-                    .foregroundStyle(Color.bubbleInk)
+                    .foregroundStyle(Color.bubbleOnYellow)
             }
             .frame(width: 30, height: 30)
 
@@ -182,16 +185,16 @@ struct BubbleMascotIllustration: View {
             let bodyRect = rect(126, 57, 96, 96)
             let body = Path(ellipseIn: bodyRect)
             context.fill(body, with: .color(.brandYellow))
-            context.stroke(body, with: .color(.bubbleInk), lineWidth: 2 * scale)
+            context.stroke(body, with: .color(.bubbleOnYellow), lineWidth: 2 * scale)
 
-            context.fill(Path(ellipseIn: rect(157, 94, 6, 9)), with: .color(.bubbleInk))
-            context.fill(Path(ellipseIn: rect(187, 94, 6, 9)), with: .color(.bubbleInk))
+            context.fill(Path(ellipseIn: rect(157, 94, 6, 9)), with: .color(.bubbleOnYellow))
+            context.fill(Path(ellipseIn: rect(187, 94, 6, 9)), with: .color(.bubbleOnYellow))
 
             var smile = Path()
             smile.move(to: point(161, 116))
             smile.addLine(to: point(174, 124))
             smile.addLine(to: point(190, 113))
-            context.stroke(smile, with: .color(.bubbleInk), lineWidth: 2.3 * scale)
+            context.stroke(smile, with: .color(.bubbleOnYellow), lineWidth: 2.3 * scale)
 
             let cardShadow = Path(roundedRect: rect(252, 37, 101, 137), cornerRadius: 14 * scale)
             context.fill(cardShadow, with: .color(.bubbleLine.opacity(0.5)))
