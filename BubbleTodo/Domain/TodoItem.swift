@@ -104,23 +104,35 @@ enum ImportPersistence {
         if let existing = try receipt(id: id, in: context) { return existing }
         let receipt = ImportReceipt(id: id, fingerprint: fingerprint, itemCount: drafts.count)
         context.insert(receipt)
+        var insertedItems: [TodoItem] = []
         for draft in drafts {
             let item = TodoItem(title: draft.title.trimmingCharacters(in: .whitespacesAndNewlines),
                 dueDay: draft.dueDay, dueTimeMinutes: draft.dueTimeMinutes, note: draft.note,
                 source: .screenshot, modelVersion: draft.modelVersion, importID: id)
             item.needsReview = needsReview
             context.insert(item)
+            insertedItems.append(item)
         }
-        do { try context.save(); return receipt }
+        do {
+            try context.save()
+            for item in insertedItems {
+                ReminderScheduler.sync(item)
+            }
+            return receipt
+        }
         catch { context.rollback(); throw error }
     }
 
     static func undo(id: UUID, in context: ModelContext) throws {
         guard let receipt = try receipt(id: id, in: context), !receipt.wasUndone else { return }
         let items = try context.fetch(FetchDescriptor<TodoItem>(predicate: #Predicate { $0.importID == id }))
+        let deletedIDs = items.map(\.id)
         for item in items { context.delete(item) }
         receipt.wasUndone = true
-        do { try context.save() }
+        do {
+            try context.save()
+            ReminderScheduler.cancel(ids: deletedIDs)
+        }
         catch { context.rollback(); throw error }
     }
 }

@@ -16,6 +16,7 @@
 		200000000000000000000007 /* ModelContracts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000007 /* ModelContracts.swift */; };
 		200000000000000000000008 /* CoreMLRawModelRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000008 /* CoreMLRawModelRunner.swift */; };
 		200000000000000000000009 /* TodoExtractionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000009 /* TodoExtractionService.swift */; };
+		200000000000000000000017 /* ReminderScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000018 /* ReminderScheduler.swift */; };
 		20000000000000000000000A /* DesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30000000000000000000000A /* DesignSystem.swift */; };
 		20000000000000000000000B /* TimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30000000000000000000000B /* TimelineView.swift */; };
 		20000000000000000000000C /* TodoEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30000000000000000000000C /* TodoEditorView.swift */; };
@@ -63,6 +64,7 @@
 		300000000000000000000007 /* ModelContracts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelContracts.swift; sourceTree = "<group>"; };
 		300000000000000000000008 /* CoreMLRawModelRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreMLRawModelRunner.swift; sourceTree = "<group>"; };
 		300000000000000000000009 /* TodoExtractionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoExtractionService.swift; sourceTree = "<group>"; };
+		300000000000000000000018 /* ReminderScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderScheduler.swift; sourceTree = "<group>"; };
 		30000000000000000000000A /* DesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystem.swift; sourceTree = "<group>"; };
 		30000000000000000000000B /* TimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineView.swift; sourceTree = "<group>"; };
 		30000000000000000000000C /* TodoEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoEditorView.swift; sourceTree = "<group>"; };
@@ -174,6 +176,7 @@
 				300000000000000000000007 /* ModelContracts.swift */,
 				300000000000000000000008 /* CoreMLRawModelRunner.swift */,
 				300000000000000000000009 /* TodoExtractionService.swift */,
+				300000000000000000000018 /* ReminderScheduler.swift */,
 			);
 			path = BubbleTodo/Services;
 			sourceTree = "<group>";
@@ -454,6 +457,7 @@
 				200000000000000000000007 /* ModelContracts.swift in Sources */,
 				200000000000000000000008 /* CoreMLRawModelRunner.swift in Sources */,
 				200000000000000000000009 /* TodoExtractionService.swift in Sources */,
+				200000000000000000000017 /* ReminderScheduler.swift in Sources */,
 				20000000000000000000000A /* DesignSystem.swift in Sources */,
 				20000000000000000000000B /* TimelineView.swift in Sources */,
 				20000000000000000000000C /* TodoEditorView.swift in Sources */,

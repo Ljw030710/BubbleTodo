@@ -8,6 +8,7 @@ struct SettingsView: View {
     @Query private var importReceipts: [ImportReceipt]
     @AppStorage("showCompletedItems") private var showCompletedItems = true
     @AppStorage("hasCompletedScheduleOnboardingV2") private var hasCompletedOnboarding = true
+    @AppStorage(ReminderScheduler.leadMinutesStorageKey) private var reminderLeadMinutes = ReminderScheduler.defaultLeadMinutes
     @State private var showingClearConfirmation = false
     @State private var showingShortcutGuide = false
     @State private var isClearing = false
@@ -66,9 +67,27 @@ struct SettingsView: View {
                             .lineSpacing(3)
                     }
 
-                    settingsCard(title: "时间轴") {
+                    settingsCard(title: "时间轴与提醒") {
                         Toggle("显示已完成项目", isOn: $showCompletedItems)
                             .tint(.successGreen)
+                        divider
+                        HStack {
+                            Text("提前提醒时间")
+                                .font(.subheadline.weight(.semibold))
+                            Spacer()
+                            Picker("提前提醒时间", selection: $reminderLeadMinutes) {
+                                Text("准时").tag(0)
+                                Text("提前 5 分钟").tag(5)
+                                Text("提前 15 分钟").tag(15)
+                                Text("提前 30 分钟").tag(30)
+                            }
+                            .tint(.accentPurple)
+                        }
+                        .frame(minHeight: 34)
+                        Text("仅对设置了日期或时间的未完成待办生效；首次设置时间时会请求系统通知权限。")
+                            .font(.footnote)
+                            .foregroundStyle(Color.bubbleMuted)
+                            .lineSpacing(3)
                         divider
                         settingValue(title: "本地待办数量", value: "\(items.count)")
                     }
@@ -111,6 +130,9 @@ struct SettingsView: View {
         }
         .bubblePage()
         .preferredColorScheme(.light)
+        .onChange(of: reminderLeadMinutes) { _, newValue in
+            ReminderScheduler.rescheduleAll(items, leadMinutes: newValue)
+        }
         .fullScreenCover(isPresented: $showingShortcutGuide) {
             ShortcutGuideView()
         }
@@ -196,6 +218,7 @@ struct SettingsView: View {
         isClearing = true
         persistenceError = nil
 
+        let deletedIDs = items.map(\.id)
         for item in items {
             modelContext.delete(item)
         }
@@ -203,6 +226,7 @@ struct SettingsView: View {
 
         do {
             try modelContext.save()
+            ReminderScheduler.cancel(ids: deletedIDs)
         } catch {
             modelContext.rollback()
             persistenceError = "本次清除没有保存，请重试。\n\(error.localizedDescription)"

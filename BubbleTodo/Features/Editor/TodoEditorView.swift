@@ -237,6 +237,7 @@ struct TodoEditorView: View {
         let dueMinutes = hasDate && hasTime ? TodoDate.minutes(from: dueTime) : nil
         let now = Date.now
 
+        let savedItem: TodoItem
         if let item {
             item.title = cleanTitle
             item.dueDay = dueDay
@@ -247,20 +248,22 @@ struct TodoEditorView: View {
                 item.setCompleted(isCompleted, now: now)
             }
             item.updatedAt = now
+            savedItem = item
         } else {
-            modelContext.insert(
-                TodoItem(
-                    title: cleanTitle,
-                    dueDay: dueDay,
-                    dueTimeMinutes: dueMinutes,
-                    note: note.trimmingCharacters(in: .whitespacesAndNewlines),
-                    source: .manual
-                )
+            let newItem = TodoItem(
+                title: cleanTitle,
+                dueDay: dueDay,
+                dueTimeMinutes: dueMinutes,
+                note: note.trimmingCharacters(in: .whitespacesAndNewlines),
+                source: .manual
             )
+            modelContext.insert(newItem)
+            savedItem = newItem
         }
 
         do {
             try modelContext.save()
+            ReminderScheduler.sync(savedItem)
             isSaving = false
             dismiss()
         } catch {
@@ -280,10 +283,12 @@ struct TodoEditorView: View {
 
         isDeleting = true
         persistenceErrorMessage = nil
+        let deletedID = item.id
         modelContext.delete(item)
 
         do {
             try modelContext.save()
+            ReminderScheduler.cancel(ids: [deletedID])
             isDeleting = false
             dismiss()
         } catch {

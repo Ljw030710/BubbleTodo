@@ -324,6 +324,7 @@ struct TimelineView: View {
         }
 
         guard didSave else { return }
+        ReminderScheduler.sync(item)
 
         let id = item.id
         Task { @MainActor in
@@ -343,6 +344,7 @@ struct TimelineView: View {
             undoItem.setCompleted(undoPreviousState)
             do {
                 try modelContext.save()
+                ReminderScheduler.sync(undoItem)
                 self.undoItem = nil
             } catch {
                 modelContext.rollback()
@@ -352,10 +354,12 @@ struct TimelineView: View {
     }
 
     private func delete(_ item: TodoItem) {
+        let deletedID = item.id
         withAnimation(reduceMotion ? nil : .default) {
             modelContext.delete(item)
             do {
                 try modelContext.save()
+                ReminderScheduler.cancel(ids: [deletedID])
             } catch {
                 modelContext.rollback()
                 presentSaveError(error)
