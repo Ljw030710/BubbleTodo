@@ -7,7 +7,7 @@ struct AppRootView: View {
 
     // Bump the key when the onboarding design changes so existing development
     // installs can see the revised screen once without reinstalling the app.
-    @AppStorage("hasCompletedScheduleOnboardingV1") private var hasCompletedOnboarding = false
+    @AppStorage("hasCompletedScheduleOnboardingV2") private var hasCompletedOnboarding = false
     @State private var shortcutImportPayload: ShortcutImportPayload?
     @State private var shortcutImportError: String?
     @State private var isConsumingImport = false
@@ -183,7 +183,7 @@ private struct OnboardingView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.top, 18)
 
-                    Text("把聊天截图交给泡泡，自动找出时间和要做的事，确认后放进 iPhone 日历。")
+                    Text("把聊天截图交给泡泡，自动找出时间和要做的事，整理进一条清晰的时间轴，到点提醒你。")
                         .font(.body)
                         .foregroundStyle(WelcomePalette.muted)
                         .multilineTextAlignment(.leading)
@@ -198,7 +198,7 @@ private struct OnboardingView: View {
                         )
                         trustCard(
                             symbol: "scope",
-                            title: "优先设备端处理"
+                            title: "全程设备端处理"
                         )
                     }
                     .padding(.top, 24)
@@ -212,7 +212,7 @@ private struct OnboardingView: View {
                     .buttonStyle(ScheduleWelcomeButtonStyle())
                     .padding(.top, 24)
 
-                    Text("仅在使用功能时申请照片与日历权限")
+                    Text("全程在本机处理，仅在选图或开启提醒时申请对应权限")
                         .font(.caption)
                         .foregroundStyle(WelcomePalette.tertiary)
                         .multilineTextAlignment(.center)
@@ -292,7 +292,7 @@ private struct ScheduleBrandMark: View {
             }
             .frame(width: 32, height: 32)
 
-            Text("泡泡日程")
+            Text("泡泡待办")
                 .font(.title3.weight(.bold))
                 .foregroundStyle(WelcomePalette.ink)
         }
@@ -400,15 +400,20 @@ private struct ScheduleWelcomeIllustration: View {
                 lineWidth: 2.1 * scale
             )
 
+            let now = Date.now
+            let calendar = Calendar.current
+            let monthText = "\(calendar.component(.month, from: now))月"
+            let dayText = "\(calendar.component(.day, from: now))"
+
             calendarContext.draw(
-                Text("7月")
+                Text(monthText)
                     .font(.system(size: 16 * scale, weight: .bold))
                     .foregroundStyle(Color.white),
                 at: point(268, 39),
                 anchor: .center
             )
             calendarContext.draw(
-                Text("18")
+                Text(dayText)
                     .font(.system(size: 38 * scale, weight: .black))
                     .foregroundStyle(WelcomePalette.ink),
                 at: point(268, 91),

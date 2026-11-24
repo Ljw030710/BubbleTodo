@@ -7,7 +7,7 @@ struct SettingsView: View {
     @Query private var items: [TodoItem]
     @Query private var importReceipts: [ImportReceipt]
     @AppStorage("showCompletedItems") private var showCompletedItems = true
-    @AppStorage("hasCompletedScheduleOnboardingV1") private var hasCompletedOnboarding = true
+    @AppStorage("hasCompletedScheduleOnboardingV2") private var hasCompletedOnboarding = true
     @State private var showingClearConfirmation = false
     @State private var showingShortcutGuide = false
     @State private var isClearing = false
