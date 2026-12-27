@@ -7,7 +7,7 @@ struct AppRootView: View {
 
     // Bump the key when the onboarding design changes so existing development
     // installs can see the revised screen once without reinstalling the app.
-    @AppStorage("hasCompletedScheduleOnboardingV2") private var hasCompletedOnboarding = false
+    @AppStorage("hasCompletedScheduleOnboardingV2") private var hasCompletedOnboarding = true
     @State private var shortcutImportPayload: ShortcutImportPayload?
     @State private var shortcutImportError: String?
     @State private var isConsumingImport = false
@@ -269,7 +269,7 @@ private enum WelcomePalette {
     static let purple = Color.accentPurple
 }
 
-private struct ScheduleBrandMark: View {
+struct ScheduleBrandMark: View {
     var body: some View {
         HStack(spacing: 10) {
             ZStack {
@@ -300,7 +300,7 @@ private struct ScheduleBrandMark: View {
     }
 }
 
-private struct ScheduleWelcomeButtonStyle: ButtonStyle {
+struct ScheduleWelcomeButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
@@ -332,7 +332,7 @@ private struct ScheduleWelcomeButtonStyle: ButtonStyle {
     }
 }
 
-private struct ScheduleWelcomeIllustration: View {
+struct ScheduleWelcomeIllustration: View {
     var body: some View {
         Canvas { context, size in
             let designWidth: CGFloat = 338

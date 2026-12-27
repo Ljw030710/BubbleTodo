@@ -34,6 +34,21 @@
 		200000000000000000000019 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 30000000000000000000001A /* Localizable.xcstrings */; };
 		200000000000000000000020 /* TodoDomainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000020 /* TodoDomainTests.swift */; };
 		200000000000000000000021 /* BubbleTodoUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 300000000000000000000021 /* BubbleTodoUITests.swift */; };
+		B00800000000000000000065 /* Q8Bridge.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B00800000000000000000001 /* Q8Bridge.cpp */; };
+		B00800000000000000000066 /* Q8Engine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00800000000000000000002 /* Q8Engine.swift */; };
+		C01800000000000000000060 /* Q8Package.swift in Sources */ = {isa = PBXBuildFile; fileRef = C01800000000000000000000 /* Q8Package.swift */; };
+		C01800000000000000000061 /* Q8Delivery.swift in Sources */ = {isa = PBXBuildFile; fileRef = C01800000000000000000001 /* Q8Delivery.swift */; };
+		C01800000000000000000062 /* Q8SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C01800000000000000000002 /* Q8SetupView.swift */; };
+		B00800000000000000000067 /* Q8Clock.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00800000000000000000003 /* Q8Clock.swift */; };
+		B00800000000000000000068 /* Q8Evidence.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00800000000000000000004 /* Q8Evidence.swift */; };
+		B00800000000000000000069 /* CaptureExpiry.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00800000000000000000005 /* CaptureExpiry.swift */; };
+		B0080000000000000000006C /* llama-LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = B00800000000000000000008 /* llama-LICENSE */; };
+		B0080000000000000000006E /* llama.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = B0080000000000000000000A /* llama.xcframework */; };
+		B008000000000000000000FA /* llama.xcframework in Embed */ = {isa = PBXBuildFile; fileRef = B0080000000000000000000A /* llama.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		B0080000000000000000006F /* Q8Tests.swift in Tests */ = {isa = PBXBuildFile; fileRef = B0080000000000000000000B /* Q8Tests.swift */; };
+		B00800000000000000000070 /* TwoTasks.png in TestResources */ = {isa = PBXBuildFile; fileRef = B0080000000000000000000C /* TwoTasks.png */; };
+		B00800000000000000000071 /* Reschedule.png in TestResources */ = {isa = PBXBuildFile; fileRef = B0080000000000000000000D /* Reschedule.png */; };
+		B00800000000000000000072 /* MiniCPM-LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = B00800000000000000000009 /* MiniCPM-LICENSE */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -85,6 +100,21 @@
 		300000000000000000000012 /* README_打开Xcode.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "README_打开Xcode.md"; sourceTree = "<group>"; };
 		300000000000000000000020 /* TodoDomainTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoDomainTests.swift; sourceTree = "<group>"; };
 		300000000000000000000021 /* BubbleTodoUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BubbleTodoUITests.swift; sourceTree = "<group>"; };
+		B00800000000000000000000 /* Q8Bridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "Q8Bridge.h"; path = "BubbleTodo/Q8/Q8Bridge.h"; sourceTree = SOURCE_ROOT; };
+		B00800000000000000000001 /* Q8Bridge.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; name = "Q8Bridge.cpp"; path = "BubbleTodo/Q8/Q8Bridge.cpp"; sourceTree = SOURCE_ROOT; };
+		B00800000000000000000002 /* Q8Engine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Q8Engine.swift"; path = "BubbleTodo/Q8/Q8Engine.swift"; sourceTree = SOURCE_ROOT; };
+		C01800000000000000000000 /* Q8Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Q8Package.swift"; path = "BubbleTodo/Q8/Q8Package.swift"; sourceTree = SOURCE_ROOT; };
+		C01800000000000000000001 /* Q8Delivery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Q8Delivery.swift"; path = "BubbleTodo/Q8/Q8Delivery.swift"; sourceTree = SOURCE_ROOT; };
+		C01800000000000000000002 /* Q8SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Q8SetupView.swift"; path = "BubbleTodo/Q8/Q8SetupView.swift"; sourceTree = SOURCE_ROOT; };
+		B00800000000000000000003 /* Q8Clock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Q8Clock.swift"; path = "BubbleTodo/Q8/Q8Clock.swift"; sourceTree = SOURCE_ROOT; };
+		B00800000000000000000004 /* Q8Evidence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Q8Evidence.swift"; path = "BubbleTodo/Q8/Q8Evidence.swift"; sourceTree = SOURCE_ROOT; };
+		B00800000000000000000005 /* CaptureExpiry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CaptureExpiry.swift"; path = "BubbleTodo/Q8/CaptureExpiry.swift"; sourceTree = SOURCE_ROOT; };
+		B00800000000000000000008 /* llama-LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; name = "llama-LICENSE"; path = "Vendor/llama-LICENSE"; sourceTree = SOURCE_ROOT; };
+		B00800000000000000000009 /* MiniCPM-LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; name = "MiniCPM-LICENSE"; path = "Vendor/MiniCPM-LICENSE"; sourceTree = SOURCE_ROOT; };
+		B0080000000000000000000A /* llama.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = "llama.xcframework"; path = "Vendor/llama.xcframework"; sourceTree = SOURCE_ROOT; };
+		B0080000000000000000000B /* Q8Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Q8Tests.swift"; path = "BubbleTodoTests/Q8Tests.swift"; sourceTree = SOURCE_ROOT; };
+		B0080000000000000000000C /* TwoTasks.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "TwoTasks.png"; path = "DeveloperSupport/Q8/TwoTasks.png"; sourceTree = SOURCE_ROOT; };
+		B0080000000000000000000D /* Reschedule.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "Reschedule.png"; path = "DeveloperSupport/Q8/Reschedule.png"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -100,11 +130,26 @@
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+        B0080000000000000000012F /* Embed Frameworks */ = {
+            isa = PBXCopyFilesBuildPhase;
+            buildActionMask = 2147483647;
+            dstPath = "";
+            dstSubfolderSpec = 10;
+            files = (
+				B008000000000000000000FA /* llama.xcframework in Embed */,
+            );
+            name = "Embed Frameworks";
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFrameworksBuildPhase section */
 		100000000000000000000021 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B0080000000000000000006E /* llama.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -128,6 +173,7 @@
 		100000000000000000000004 = {
 			isa = PBXGroup;
 			children = (
+				B0080000000000000000012D /* V4 Q8 */,
 				100000000000000000000006 /* App */,
 				10000000000000000000001C /* Shortcuts */,
 				100000000000000000000007 /* Domain */,
@@ -316,6 +362,28 @@
 			path = BubbleTodoUITests;
 			sourceTree = "<group>";
 		};
+		B0080000000000000000012D /* V4 Q8 */ = {
+			isa = PBXGroup;
+			children = (
+				B00800000000000000000000 /* Q8Bridge.h */,
+				B00800000000000000000001 /* Q8Bridge.cpp */,
+				B00800000000000000000002 /* Q8Engine.swift */,
+				C01800000000000000000000 /* Q8Package.swift */,
+				C01800000000000000000001 /* Q8Delivery.swift */,
+				C01800000000000000000002 /* Q8SetupView.swift */,
+				B00800000000000000000003 /* Q8Clock.swift */,
+				B00800000000000000000004 /* Q8Evidence.swift */,
+				B00800000000000000000005 /* CaptureExpiry.swift */,
+				B00800000000000000000008 /* llama-LICENSE */,
+				B00800000000000000000009 /* MiniCPM-LICENSE */,
+				B0080000000000000000000A /* llama.xcframework */,
+				B0080000000000000000000B /* Q8Tests.swift */,
+				B0080000000000000000000C /* TwoTasks.png */,
+				B0080000000000000000000D /* Reschedule.png */,
+			);
+			name = "V4 Q8";
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -326,6 +394,7 @@
 				100000000000000000000020 /* Sources */,
 				100000000000000000000021 /* Frameworks */,
 				100000000000000000000022 /* Resources */,
+				B0080000000000000000012F /* Embed Frameworks */,
 			);
 			buildRules = (
 			);
@@ -428,6 +497,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B0080000000000000000006C /* llama-LICENSE in Resources */,
+				B00800000000000000000072 /* MiniCPM-LICENSE in Resources */,
 				200000000000000000000011 /* Assets.xcassets in Resources */,
 				200000000000000000000016 /* PrivacyInfo.xcprivacy in Resources */,
 				200000000000000000000019 /* Localizable.xcstrings in Resources */,
@@ -438,6 +509,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B00800000000000000000070 /* TwoTasks.png in TestResources */,
+				B00800000000000000000071 /* Reschedule.png in TestResources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -455,6 +528,14 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B00800000000000000000065 /* Q8Bridge.cpp in Sources */,
+				B00800000000000000000066 /* Q8Engine.swift in Sources */,
+				C01800000000000000000060 /* Q8Package.swift in Sources */,
+				C01800000000000000000061 /* Q8Delivery.swift in Sources */,
+				C01800000000000000000062 /* Q8SetupView.swift in Sources */,
+				B00800000000000000000067 /* Q8Clock.swift in Sources */,
+				B00800000000000000000068 /* Q8Evidence.swift in Sources */,
+				B00800000000000000000069 /* CaptureExpiry.swift in Sources */,
 				200000000000000000000001 /* BubbleTodoApp.swift in Sources */,
 				200000000000000000000002 /* AppRootView.swift in Sources */,
 				200000000000000000000003 /* TodoItem.swift in Sources */,
@@ -484,6 +565,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B0080000000000000000006F /* Q8Tests.swift in Tests */,
 				200000000000000000000020 /* TodoDomainTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -633,7 +715,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -646,6 +728,10 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.hygge.BubbleTodo;
+				SYSTEM_HEADER_SEARCH_PATHS = ("$(inherited)", "$(BUILT_PRODUCTS_DIR)/llama.framework/Headers", );
+				SWIFT_OBJC_BRIDGING_HEADER = "BubbleTodo/Q8/Q8Bridge.h";
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", );
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -663,7 +749,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -676,6 +762,10 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.hygge.BubbleTodo;
+				SYSTEM_HEADER_SEARCH_PATHS = ("$(inherited)", "$(BUILT_PRODUCTS_DIR)/llama.framework/Headers", );
+				SWIFT_OBJC_BRIDGING_HEADER = "BubbleTodo/Q8/Q8Bridge.h";
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", );
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -692,7 +782,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -713,7 +803,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -733,7 +823,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -753,7 +843,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;

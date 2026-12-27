@@ -4,7 +4,7 @@ import Foundation
 struct OrganizeChatScreenshotIntent: AppIntent {
     static let title: LocalizedStringResource = "整理聊天截图"
     static let description = IntentDescription(
-        "接收一张聊天截图，在泡泡待办中本地识别；结果可靠时自动保存，否则请你确认后保存。",
+        "在泡泡待办中预览一张聊天截图，识别后请确认并保存。",
         categoryName: "截图待办",
         searchKeywords: ["聊天", "截图", "待办", "整理"]
     )
@@ -26,13 +26,16 @@ struct OrganizeChatScreenshotIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let receipt = Q8Store.installation, (try? receipt.active.stamp()) == receipt.dates else {
+            return .result(dialog: "请先在泡泡待办中下载并启用本地模型，然后重新运行快捷指令。")
+        }
         try await ShortcutImportStore.shared.enqueue(
             imageData: screenshot.data,
             originalFilename: screenshot.filename
         )
 
         return .result(
-            dialog: "正在打开泡泡待办，截图会在本机识别。"
+            dialog: "正在打开泡泡待办，请核对截图时间。"
         )
     }
 }

@@ -3,11 +3,13 @@ import SwiftUI
 
 @main
 struct BubbleTodoApp: App {
+    @UIApplicationDelegateAdaptor(Q8BackgroundDelegate.self) var backgroundDelegate
+    @StateObject private var delivery = Q8Delivery.shared
     @StateObject private var persistence: PersistenceBootstrapper
 
     init() {
 #if DEBUG
-        let useInMemory = ShortcutAutoSaveDemo.isEnabled
+        let useInMemory = Self.isIsolatedUITest
         _persistence = StateObject(
             wrappedValue: PersistenceBootstrapper {
                 useInMemory
@@ -20,9 +22,25 @@ struct BubbleTodoApp: App {
 #endif
     }
 
+    // Only isolated simulator UI tests can enter an empty, in-memory timeline.
+    private static var isIsolatedUITest: Bool {
+#if DEBUG && targetEnvironment(simulator)
+        return ShortcutAutoSaveDemo.isEnabled || ProcessInfo.processInfo.arguments.contains("-TestInMemoryTimeline")
+#else
+        return false
+#endif
+    }
+
     var body: some Scene {
         WindowGroup {
-            PersistenceRootView(bootstrapper: persistence)
+            Group {
+                if delivery.canEnter || Self.isIsolatedUITest {
+                    PersistenceRootView(bootstrapper: persistence)
+                } else {
+                    Q8SetupView(model: delivery)
+                }
+            }
+            .task { delivery.start() }
         }
     }
 }

@@ -9,6 +9,8 @@ struct SettingsView: View {
     @AppStorage("showCompletedItems") private var showCompletedItems = true
     @AppStorage("hasCompletedScheduleOnboardingV2") private var hasCompletedOnboarding = true
     @AppStorage(ReminderScheduler.leadMinutesStorageKey) private var reminderLeadMinutes = ReminderScheduler.defaultLeadMinutes
+    @ObservedObject private var delivery = Q8Delivery.shared
+    @State private var managingModel = false
     @State private var showingClearConfirmation = false
     @State private var showingShortcutGuide = false
     @State private var isClearing = false
@@ -25,7 +27,7 @@ struct SettingsView: View {
                         divider
                         settingsLabel("不连接系统日历", icon: "calendar.badge.minus", color: .accentCyan)
                         divider
-                        settingsLabel("不需要账号或后端", icon: "person.crop.circle.badge.xmark", color: .accentPurple)
+                        settingsLabel("无需注册账号，下载模型后可离线使用", icon: "person.crop.circle.badge.xmark", color: .accentPurple)
                     }
 
                     settingsCard(title: "快捷指令") {
@@ -36,7 +38,7 @@ struct SettingsView: View {
                         )
                         divider
                         settingsLabel(
-                            "快捷指令来源会在本机识别，降级草稿先确认再保存",
+                            "快捷指令传入截图后，请核对时间和待办再保存",
                             icon: "bolt.fill",
                             color: .brandOrange
                         )
@@ -60,11 +62,24 @@ struct SettingsView: View {
                     }
 
                     settingsCard(title: "本地模型") {
-                        settingValue(title: "模型状态", value: ModelResourceLoader.statusText)
-                        Text("微调完成后，把 TodoExtractor.mlpackage 与真实 model_manifest.json 加入 App Target。")
-                            .font(.footnote)
-                            .foregroundStyle(Color.bubbleMuted)
-                            .lineSpacing(3)
+                        settingValue(title: "模型状态", value: delivery.current == nil ? "未安装" : "已安装")
+                        if let slot = delivery.current {
+                            Text("\(slot.package.label) · \(Q8Store.size(slot.package.total))")
+                                .font(.footnote).foregroundStyle(Color.bubbleMuted)
+                        }
+                        Text("本机识别，保存前请逐条确认。")
+                            .font(.footnote).foregroundStyle(Color.bubbleMuted)
+                        divider
+                        Button {
+                            managingModel = true
+                        } label: {
+                            HStack {
+                                Text(delivery.busy ? "查看下载进度" : "管理本地模型")
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                            }
+                            .font(.subheadline.bold()).frame(minHeight: 38)
+                        }.accessibilityIdentifier("settings.model")
                     }
 
                     settingsCard(title: "时间轴与提醒") {
@@ -117,7 +132,7 @@ struct SettingsView: View {
                     .frame(minHeight: 48)
                     .disabled(items.isEmpty || isClearing)
 
-                    Text("泡泡待办 · 1.0 开发版")
+                    Text("泡泡待办 · \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
                         .font(.footnote)
                         .foregroundStyle(Color.bubbleMuted)
                         .padding(.bottom, 12)
@@ -134,6 +149,9 @@ struct SettingsView: View {
         }
         .fullScreenCover(isPresented: $showingShortcutGuide) {
             ShortcutGuideView()
+        }
+        .sheet(isPresented: $managingModel) {
+            Q8SetupView(model: delivery, management: true)
         }
         .confirmationDialog("清除所有本地待办？", isPresented: $showingClearConfirmation) {
             Button("清除", role: .destructive) { clearAllItems() }

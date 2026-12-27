@@ -18,6 +18,7 @@ struct ReviewView: View {
     @Environment(\.modelContext) private var modelContext
 
     let usedFallback: Bool
+    let q8: Q8Result?
     let fingerprint: String?
     let importID: UUID?
     let onSaved: (UUID) -> Void
@@ -32,17 +33,23 @@ struct ReviewView: View {
     init(
         drafts: [TodoDraft],
         usedFallback: Bool,
+        q8: Q8Result? = nil,
         fingerprint: String? = nil,
         importID: UUID? = nil,
         onSaved: @escaping (UUID) -> Void,
         onDiscard: @escaping () -> Void
     ) {
         self.usedFallback = usedFallback
+        self.q8 = q8
         self.fingerprint = fingerprint
         self.importID = importID
         self.onSaved = onSaved
         self.onDiscard = onDiscard
-        _rows = State(initialValue: drafts.map(ReviewRow.init))
+        _rows = State(initialValue: drafts.map {
+            var row = ReviewRow(draft: $0)
+            if q8?.cancellationMentioned == true { row.isSelected = false }
+            return row
+        })
     }
 
     private var selectedCount: Int {
@@ -78,6 +85,14 @@ struct ReviewView: View {
                         }
                     }
 
+                    if let q8 {
+                        Label(q8.summary, systemImage: q8.cancellationMentioned ? "exclamationmark.triangle.fill" : "cpu")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(q8.cancellationMentioned ? Color.brandOrange : Color.accentPurple)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .brandCard(padding: 14)
+                            .accessibilityIdentifier("q8Result")
+                    }
                     if rows.isEmpty {
                         emptyState
                     } else {

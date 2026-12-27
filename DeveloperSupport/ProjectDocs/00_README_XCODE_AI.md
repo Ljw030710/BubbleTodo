@@ -1,3 +1,5 @@
+> 早期设计归档。当前工程运行步骤、模型分发与保存流程请参阅[当前实现](00A_CURRENT_IMPLEMENTATION.md)。
+
 # BubbleTodo（泡泡待办）Xcode AI 交付说明
 
 > 文档版本：1.0.0  

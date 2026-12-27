@@ -5,3 +5,16 @@ build/
 xcuserdata/
 *.moved-aside
 
+
+# Weights are installed at runtime. Keep local fixtures and signing assets out of Git.
+*.gguf
+BubbleTodo/Q8/Weights/
+*.xcarchive/
+*.xcresult/
+*.ipa
+*.mobileprovision
+*.p12
+*.p8
+*.pem
+.env
+.env.local

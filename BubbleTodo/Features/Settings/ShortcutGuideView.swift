@@ -62,7 +62,7 @@ struct ShortcutGuideView: View {
             BubblePill(text: "本机识别", color: .successGreen.opacity(0.22))
             Text("一条捷径，聊天约定轻松进时间轴")
                 .font(.system(.title, design: .rounded, weight: .bold))
-            Text("快捷指令负责拿到最新截图；泡泡待办负责本机识别和整理，识别不完整时会请你确认。")
+            Text("快捷指令获取最新截图，泡泡待办在本机识别，保存前请你确认。")
                 .font(.body)
                 .foregroundStyle(Color.bubbleMuted)
                 .lineSpacing(4)
@@ -94,7 +94,7 @@ struct ShortcutGuideView: View {
                 symbol: "checkmark.circle.fill",
                 color: .successGreen,
                 title: "识别并整理",
-                detail: "本机完成识别；模型结果可靠时自动保存，降级草稿会请你确认后再入库。"
+                detail: "检查对话时间，开始本机识别，核对待办后保存。"
             )
         }
     }
@@ -141,7 +141,7 @@ struct ShortcutGuideView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("确认后进入时间轴")
                         .font(.headline)
-                    Text("降级识别会展示候选草稿供你核对；接入本地模型后可直接自动保存。")
+                    Text("核对标题和提醒时间，勾选需要保存的待办。")
                         .font(.subheadline)
                         .foregroundStyle(Color.bubbleMuted)
                 }
@@ -154,7 +154,7 @@ struct ShortcutGuideView: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "lock.shield.fill")
                 .foregroundStyle(Color.successGreen)
-            Text("截图只会短暂保存在 App 自己的本地目录。读取完成后立即删除交接副本；没有识别到有效事项时不会写入空待办。")
+            Text("快捷指令的截图会暂存在本机。保存或放弃时清除，暂停的截图可继续处理。")
                 .font(.footnote)
                 .foregroundStyle(Color.bubbleMuted)
                 .lineSpacing(3)

@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import PhotosUI
 import SwiftUI
@@ -24,9 +25,10 @@ final class ImportFlowViewModel: ObservableObject {
     @Published var isConversationDateConfirmed = false
     @Published var conversationDate = Date.now
 
-    private let ocrService = VisionOCRService()
-    private let extractionService = TodoExtractionService()
-    private var imageData: Data?
+    @Published var capturedAt = Date.now
+    @Published var isGroup = false
+    @Published private(set) var q8Result: Q8Result?
+    private let engine = Q8Engine.shared
     private var processingTask: Task<Void, Never>?
 
     func load(photo item: PhotosPickerItem?) {
@@ -38,18 +40,19 @@ final class ImportFlowViewModel: ObservableObject {
         processingTask = Task {
             do {
                 guard let data = try await item.loadTransferable(type: Data.self),
-                      !Task.isCancelled else {
+                      !data.isEmpty else {
                     throw ImportFlowError.imageUnavailable
                 }
+                try Task.checkCancellation()
                 guard let image = UIImage(data: data) else {
                     throw ImportFlowError.imageUnavailable
                 }
 
                 applyLoadedImage(image, data: data)
             } catch is CancellationError {
-                stage = previewImage == nil ? .empty : .preview
+                return
             } catch {
-                fail(error)
+                if !Task.isCancelled { fail(error) }
             }
         }
     }
@@ -77,33 +80,38 @@ final class ImportFlowViewModel: ObservableObject {
         processingTask?.cancel()
         stage = .readingText
         errorMessage = ""
-        let conversationAnchorDate = confirmedConversationAnchorDate
-
+        let clock = Q8Clock(anchor: isConversationDateConfirmed ? conversationDate : nil,
+                            captured: capturedAt, imported: .now, zone: .current)
+        let group = isGroup
         processingTask = Task {
             do {
-                let text = try await ocrService.recognizeText(in: cgImage)
-                try Task.checkCancellation()
-                stage = .extracting
-
 #if DEBUG
+                // Only the old UI test fixture gets a simulated pipeline.
                 if ShortcutAutoSaveDemo.isEnabled {
+                    let text = try await VisionOCRService().recognizeText(in: cgImage)
+                    stage = .extracting
                     try await Task.sleep(nanoseconds: 1_800_000_000)
+                    let demo = try await TodoExtractionService().extract(ocrText: text)
                     try Task.checkCancellation()
+                    drafts = demo.drafts
+                    usedFallback = demo.usedFallback
+                    stage = .review
+                    return
                 }
 #endif
-
-                let result = try await extractionService.extract(
-                    ocrText: text,
-                    conversationAnchorDate: conversationAnchorDate
-                )
+                let frame = try await engine.prepare(image: cgImage)
                 try Task.checkCancellation()
+                stage = .extracting
+                let result = try await engine.extract(frame: frame, clock: clock, group: group)
+                try Task.checkCancellation()
+                q8Result = result
                 drafts = result.drafts
-                usedFallback = result.usedFallback
+                usedFallback = false
                 stage = .review
             } catch is CancellationError {
-                stage = .preview
+                return
             } catch {
-                fail(error)
+                if !Task.isCancelled { fail(error) }
             }
         }
     }
@@ -122,9 +130,9 @@ final class ImportFlowViewModel: ObservableObject {
     func clearSession() {
         processingTask?.cancel()
         processingTask = nil
-        imageData = nil
         imageFingerprint = nil
         previewImage = nil
+        q8Result = nil
         drafts = []
         usedFallback = false
         errorMessage = ""
@@ -133,26 +141,16 @@ final class ImportFlowViewModel: ObservableObject {
         stage = .empty
     }
 
-    private var confirmedConversationAnchorDate: Date? {
-        guard isConversationDateConfirmed else { return nil }
-
-        let calendar = Calendar.current
-        return calendar.date(
-            bySettingHour: 12,
-            minute: 0,
-            second: 0,
-            of: conversationDate
-        ) ?? conversationDate
-    }
-
     private func applyLoadedImage(_ image: UIImage, data: Data) {
-        imageData = data
         imageFingerprint = ScreenshotFingerprint.make(data)
         previewImage = image
+        q8Result = nil
         drafts = []
         usedFallback = false
         isConversationDateConfirmed = false
-        conversationDate = .now
+        capturedAt = Q8Clock.photoTime(in: data) ?? .now
+        conversationDate = capturedAt
+        isGroup = false
         stage = .preview
     }
 

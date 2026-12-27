@@ -1,0 +1,11 @@
+version,all_times_and_count_correct,other_valid_returns,no_valid_returns
+基座 BF16,7,26,23
+一轮 BF16,28,4,24
+二轮 BF16,48,4,4
+三轮 BF16,49,2,5
+一轮 Q4,0,0,56
+一轮 Q8,26,4,26
+二轮 Q4,12,1,43
+二轮 Q8,48,4,4
+第三版 Q8,44,5,7
+第四版 Q8,27,19,10

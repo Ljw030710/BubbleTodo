@@ -1,0 +1,113 @@
+泡泡待办 1.0 (2) · 2026-12-26 · iPhone 17 Pro 模拟器 · iOS 26.5
+
+old
+Test Case '-[BubbleTodoUITests.BubbleTodoUITests testDarkModeSwipeDeleteAndUndoRestoresItem]' passed (18.239 seconds).
+
+upgrade
+Test Case '-[BubbleTodoUITests.Q8FirstLaunchTests testInstall]' passed (44.641 seconds).
+
+both
+Test Case '-[BubbleTodoUITests.Q8FirstLaunchTests testBothMirrorsFail]' passed (14.210 seconds).
+
+install
+Test Case '-[BubbleTodoUITests.Q8FirstLaunchTests testInstall]' passed (40.484 seconds).
+
+live-sources
+PROVIDER 首选魔搭 · 失败时自动切换至 Hugging Face 1%
+PROVIDER 已自动切换至 Hugging Face 1%
+Test Case '-[BubbleTodoUITests.Q8FirstLaunchTests testPublicDownloadStartsAndSwitches]' passed (150.555 seconds).
+
+journey
+PREDICTION 确认待办 · 返回 · 识别到 2 条 · 本机识别 · 按气泡文字修正 · 15.9 秒 · 领取参会证 · 12月27日 · 09:30 · 归还蓝牙音箱 · 12月27日 · 19:45
+PERSISTED 领取参会证、09:30、A1 | 归还蓝牙音箱、19:45
+PERSISTED 领取参会证、09:30、A1 | 归还蓝牙音箱、19:45
+PERSISTED 领取参会证、09:30、A1 | 归还蓝牙音箱、19:45
+Test Case '-[BubbleTodoUITests.Q8FirstLaunchTests testOfflineJourney]' passed (73.844 seconds).
+
+repair
+Test Case '-[BubbleTodoUITests.Q8FirstLaunchTests testRepairAndRollback]' passed (32.248 seconds).
+
+regression
+Test Case '-[BubbleTodoUITests.BubbleTodoUITests testCaptureShortcutAutoSaveJourney]' passed (14.726 seconds).
+Test Case '-[BubbleTodoUITests.BubbleTodoUITests testDarkModeSwipeDeleteAndUndoRestoresItem]' passed (16.977 seconds).
+Test Case '-[BubbleTodoUITests.BubbleTodoUITests testDuplicateReviewAndUndoJourney]' passed (30.319 seconds).
+Test Case '-[BubbleTodoUITests.BubbleTodoUITests testLaunchReachesTimeline]' passed (6.903 seconds).
+Test Case '-[BubbleTodoUITests.BubbleTodoUITests testModelShortcutRequiresExplicitConfirmation]' passed (13.084 seconds).
+Test Case '-[BubbleTodoUITests.BubbleTodoUITests testShortcutGuideIsReachable]' passed (15.529 seconds).
+
+units
+Test Case '-[BubbleTodoTests.ModelDeliveryTests testAppOnlyContainsTheRuntime]' passed (0.004 seconds).
+Test Case '-[BubbleTodoTests.ModelDeliveryTests testFallbackPersistsAndLegacyPlansDefaultToPrimary]' passed (0.001 seconds).
+Test Case '-[BubbleTodoTests.ModelDeliveryTests testFileIntegrityIncludesDigestAndLength]' passed (0.005 seconds).
+Test Case '-[BubbleTodoTests.ModelDeliveryTests testFirstInstallAndFallbackUseSameFilesAndDifferentOrigins]' passed (0.000 seconds).
+Test Case '-[BubbleTodoTests.ModelDeliveryTests testOnlyHTTPSOrDebugLoopback]' passed (0.000 seconds).
+Test Case '-[BubbleTodoTests.ModelDeliveryTests testOnlyPermittedCDNRedirects]' passed (0.000 seconds).
+Test Case '-[BubbleTodoTests.ModelDeliveryTests testOnlyTransferFailuresTriggerAutomaticSwitch]' passed (0.002 seconds).
+Test Case '-[BubbleTodoTests.ModelDeliveryTests testProductionIdentityAndNotices]' passed (0.001 seconds).
+Test Case '-[BubbleTodoTests.ModelDeliveryTests testSignedUpdateAndWrongKey]' passed (0.002 seconds).
+Test Case '-[BubbleTodoTests.ModelDeliveryTests testStoragePreflight]' passed (0.000 seconds).
+Test Case '-[BubbleTodoTests.Q8Tests testCancellationAndAmbiguousWording]' passed (0.007 seconds).
+Test Case '-[BubbleTodoTests.Q8Tests testInstalledWeightsOnSyntheticScreenshot]' passed (17.211 seconds).
+Test Case '-[BubbleTodoTests.Q8Tests testLowConfidenceIntroductionDoesNotHideRescheduledItem]' passed (0.747 seconds).
+Test Case '-[BubbleTodoTests.Q8Tests testSameScreenshotPromptAndIndependentExpiry]' passed (0.002 seconds).
+Test Case '-[BubbleTodoTests.Q8Tests testUnconfirmedDateAndInvalidModelResults]' passed (0.001 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testChineseDateParserExtractsRelativeWeekdayAndExplicitDateTime]' passed (0.002 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testCorruptImageIsPausedWithoutDeletingOtherJobs]' passed (0.004 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testDayStringRoundTripsWithFixedCalendar]' passed (0.001 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testDuplicatePendingImageSharesJobAndSurvivesRestart]' passed (0.002 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testExplicitReimportUsesNewBatchAndEmptyResultsHaveReceipt]' passed (0.033 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testFallbackIgnoresGenericGroupMemberCount]' passed (0.002 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testFallbackJoinsForwardWrappedWeekdayTimePhrase]' passed (0.001 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testFallbackReturnsEmptyWhenNoActionFound]' passed (0.001 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testImportReceiptPreventsDoubleCommitAndUndoIsBatchScoped]' passed (0.010 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testModelCancellationRethrowsCancellationError]' passed (0.001 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testModelFailureFallsBackToOCRRulesInsteadOfThrowing]' passed (0.004 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testModelManifestAcceptsExpandedOcrLimitAndMinorContractVersion]' passed (0.001 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testOCRFallbackIgnoresChatChromeAndJoinsWrappedAction]' passed (0.001 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testPausedJobDoesNotBlockLaterImageAndCanResume]' passed (0.003 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testPersistenceFailureIsExposedInsteadOfUsingTemporaryStorage]' passed (0.002 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testQueueLimitDoesNotDropAcceptedImages]' passed (0.013 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testReminderSchedulerCalculatesLeadTimeMidnightRollbackAndImminentFallback]' passed (0.000 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testReviewSaveUsesQueuedImportIDAndMarksReviewed]' passed (0.005 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testShortcutImportStoreQueuesScreenshotsInOrder]' passed (0.002 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testShortcutImportStoreRoundTripsPendingImage]' passed (0.002 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testStrictModelOutputDecoderAcceptsCalendarDraft]' passed (0.000 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testStrictModelOutputDecoderRejectsUnknownKeys]' passed (0.001 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testTimelineSeparatesOverdueTodayAndUnscheduled]' passed (0.001 seconds).
+Test Case '-[BubbleTodoTests.TodoDomainTests testVisionOCRPropagatesTaskCancellation]' passed (0.000 seconds).
+
+官方下载源切换
+2026-12-26 14:13:19.587 Df BubbleTodo[739:277ad3] [com.hygge.BubbleTodo:Q8Download] Switching from ModelScope to Hugging Face at index 0 after 404
+
+本机服务摘录
+127.0.0.1 - - [26/Dec/2026 14:07:16] "GET /v4-Q8_0.gguf HTTP/1.1" 200 -
+/v4-Q8_0.gguf bytes 0-1081517983
+127.0.0.1 - - [26/Dec/2026 14:07:26] "GET /v4-Q8_0.gguf HTTP/1.1" 206 -
+/v4-Q8_0.gguf bytes 258998260-1081517983
+127.0.0.1 - - [26/Dec/2026 14:07:39] "GET /mmproj-MiniCPM-V-4_7-1B-Q8_0.gguf HTTP/1.1" 200 -
+/mmproj-MiniCPM-V-4_7-1B-Q8_0.gguf bytes 0-727970975
+127.0.0.1 - - [26/Dec/2026 14:08:05] "GET /v4-Q8_0.gguf HTTP/1.1" 200 -
+/v4-Q8_0.gguf bytes 0-1081517983
+127.0.0.1 - - [26/Dec/2026 14:08:14] "GET /v4-Q8_0.gguf HTTP/1.1" 206 -
+/v4-Q8_0.gguf bytes 251658220-1081517983
+127.0.0.1 - - [26/Dec/2026 14:08:26] "GET /mmproj-MiniCPM-V-4_7-1B-Q8_0.gguf HTTP/1.1" 200 -
+/mmproj-MiniCPM-V-4_7-1B-Q8_0.gguf bytes 0-727970975
+127.0.0.1 - - [26/Dec/2026 14:11:49] code 503, message Service Unavailable
+127.0.0.1 - - [26/Dec/2026 14:11:49] "GET /v4-Q8_0.gguf HTTP/1.1" 503 -
+127.0.0.1 - - [26/Dec/2026 14:11:50] "GET /v4-Q8_0.gguf HTTP/1.1" 200 -
+/v4-Q8_0.gguf bytes 0-32767
+127.0.0.1 - - [26/Dec/2026 14:11:52] "GET /v4-Q8_0.gguf HTTP/1.1" 200 -
+/v4-Q8_0.gguf bytes 0-1081517983
+127.0.0.1 - - [26/Dec/2026 14:11:53] "GET /mmproj-MiniCPM-V-4_7-1B-Q8_0.gguf HTTP/1.1" 200 -
+/mmproj-MiniCPM-V-4_7-1B-Q8_0.gguf bytes 0-727970975
+
+同一测试待办（模拟器合成记录）
+升级前 2|1D6D3EC9C7F741A0A597CE477FBC906A|测试滑动删除恢复|819957915.871492
+升级后 2|1D6D3EC9C7F741A0A597CE477FBC906A|测试滑动删除恢复|819957915.871492
+
+两台模拟器重新计算的模型字节数和哈希一致
+PASS v4-Q8_0.gguf 1081517984 ec17e1f2c5cb2c6e37b894e1e56b55d08997f1c789ad226501baf82f73f9a8f4
+PASS mmproj-MiniCPM-V-4_7-1B-Q8_0.gguf 727970976 0a76d218caf9870a36da7592568cc6c79f9fa9051daded980e017e0df931be9a
+
+未签名 iPhone Release 包
+4ff4d414b14da1a3726f2c1d7bcc73cc8ab74ed57434870f7b49270408daaf99  BubbleTodo-1.0-2-unsigned.ipa
