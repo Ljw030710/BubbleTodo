@@ -5,6 +5,7 @@
 <p align="center">
   <a href="https://github.com/Ljw030710/BubbleTodo/releases/latest">下载 IPA</a> ·
   <a href="docs/install-ipa.md">安装图解</a> ·
+  <a href="https://github.com/Ljw030710/BubbleTodo/releases/download/v1.0.0/BubbleTodo-1.0-demo.mp4">演示视频（1 分 18 秒）</a> ·
   <a href="docs/model/README.md">模型训练与实验</a> ·
   <a href="https://github.com/Ljw030710/wechat-dataset-generator">合成数据生成器</a>
 </p>
@@ -14,12 +15,27 @@
 > 泡泡待办要保留的是 **明天下午买电池**。如果时间或责任人不确定，可以在保存前修改或取消勾选。
 
 <p align="center">
+  <a href="https://github.com/Ljw030710/BubbleTodo/releases/download/v1.0.0/BubbleTodo-1.0-demo.mp4"><img src="docs/images/demo-preview.webp" width="820" alt="演示片段。聊天里归还音箱的时间从 12:15 改到 19:45，核对后保存两条待办，重复导入没有新增记录。点击下载完整视频。"></a>
+</p>
+
+**[下载完整演示 · MP4 · 1 分 18 秒 · 5.03 MB](https://github.com/Ljw030710/BubbleTodo/releases/download/v1.0.0/BubbleTodo-1.0-demo.mp4)**
+
+片头用 1.0 版模拟器截图展示首次下载和自动换源，略去了下载等待。随后是 Q8 实验版模拟器的原速录屏，使用合成聊天截图演示改期识别、编辑保存和重复导入。
+
+<details>
+<summary>查看首次下载、核对待办和时间轴截图</summary>
+
+<p align="center">
   <img src="docs/images/model-setup.png" width="28%" alt="首次下载本地模型">
   <img src="docs/images/review-todos.png" width="28%" alt="多事项确认与编辑">
   <img src="docs/images/timeline.png" width="28%" alt="保存后按时间排列的两条待办">
 </p>
 
-从相册或「整理聊天截图」快捷指令导入私聊、群聊截图。模型下载后，截图识别和待办存储均在 iPhone 本机完成。上图为模拟器中的合成示例。
+以上为模拟器中的合成示例。
+
+</details>
+
+从相册或「整理聊天截图」快捷指令导入私聊、群聊截图。模型下载后，截图识别和待办存储均在 iPhone 本机完成。
 
 ## 在 iPhone 上安装
 
