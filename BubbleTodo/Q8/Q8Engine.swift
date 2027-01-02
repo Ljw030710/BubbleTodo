@@ -42,6 +42,8 @@ struct Q8Result: Sendable {
         if filtered > 0 { message += "\n已移除 \(filtered) 条过期事项。" }
         if unknownTime { message += "\n对话时间未确认，未设置日期和提醒。请手动核对。" }
         if !ocrAvailable { message += "\n文字核对不可用，请对照原图检查。" }
+        let unverified = drafts.count { $0.concern == .unverified }
+        if unverified > 0 { message += "\n有 \(unverified) 条未能用气泡文字核对，已标为待核对。" }
         if cancellationMentioned { message += "\n可能有取消或转交，请只勾选仍由你负责的事项。" }
         return message
     }
@@ -87,7 +89,7 @@ actor Q8Engine {
             try Task.checkCancellation()
             let seconds = ProcessInfo.processInfo.systemUptime - start
             return try Self.reconcile(data, lines: frame.lines, clock: clock, seconds: seconds,
-                                      cancelled: frame.cancellationMentioned, ocr: frame.ocrAvailable)
+                                      cancellations: frame.cancellations, ocr: frame.ocrAvailable)
         } onCancel: { job.cancel() }
     }
 
@@ -110,7 +112,7 @@ actor Q8Engine {
     }
 
     static func reconcile(_ data: Data, lines: [Q8Line], clock: Q8Clock, seconds: Double = 0,
-                          cancelled: Bool = false, ocr: Bool = true) throws -> Q8Result {
+                          cancellations: [String] = [], ocr: Bool = true) throws -> Q8Result {
         let version = Q8Weights.version
         func valid(_ data: Data) throws -> [TodoDraft] {
             let items = try StrictModelOutputDecoder.decode(data, modelVersion: version)
@@ -124,14 +126,19 @@ actor Q8Engine {
         let raw = try? valid(data)
         var selection = data
         var route = "模型提取"
+        var extras = [TodoDraft]()
+        var removed = Set<String>()
         if let proof = Q8Evidence.collect(lines, clock: clock), raw?.contains(where: { !$0.note.isEmpty }) != true {
-            if let raw, raw.count == proof.count, raw.allSatisfy({ row in
-                proof.contains { $0.title == row.title && $0.dueDay == row.dueDay && $0.dueTimeMinutes == row.dueTimeMinutes }
+            removed = proof.removed
+            if let raw, raw.count == proof.drafts.count, raw.allSatisfy({ row in
+                proof.drafts.contains { $0.title == row.title && $0.dueDay == row.dueDay && $0.dueTimeMinutes == row.dueTimeMinutes }
             }) {
                 route = "文字核对一致"
             } else {
-                let rows = proof.map { d in
-                    ["title": d.title, "date": d.dueDay ?? "", "time": d.dueTimeMinutes.map(TodoDate.displayTime) ?? "", "note": ""]
+                extras = Q8Evidence.unverified(raw ?? [], against: proof)
+                let rows = (proof.drafts + extras).map { d -> [String: Any] in
+                    ["title": d.title, "date": d.dueDay ?? NSNull(),
+                     "time": d.dueTimeMinutes.map(TodoDate.displayTime) ?? NSNull(), "note": ""]
                 }
                 selection = try JSONSerialization.data(withJSONObject: ["items": rows])
                 route = "按气泡文字修正"
@@ -146,8 +153,18 @@ actor Q8Engine {
             let kept = try CaptureExpiry.filter(selection, importedAt: clock.imported, zone: clock.zone, reliable: true)
             drafts = try valid(kept)
         }
-        return Q8Result(drafts: drafts, route: route, filtered: all.count - drafts.count,
+        // Decoding rebuilds the drafts, so carry the review state over by content.
+        let marked = drafts.map { draft in
+            guard let extra = extras.first(where: {
+                $0.title == draft.title && $0.dueDay == draft.dueDay && $0.dueTimeMinutes == draft.dueTimeMinutes
+            }) else { return draft }
+            var draft = draft
+            draft.concern = extra.concern
+            draft.isPreselected = extra.isPreselected
+            return draft
+        }
+        return Q8Result(drafts: Q8Evidence.flagCancelled(marked, by: cancellations, removed: removed), route: route, filtered: all.count - drafts.count,
                         seconds: seconds, unknownTime: clock.anchor == nil,
-                        cancellationMentioned: cancelled, ocrAvailable: ocr)
+                        cancellationMentioned: !cancellations.isEmpty, ocrAvailable: ocr)
     }
 }

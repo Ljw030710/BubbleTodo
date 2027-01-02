@@ -105,8 +105,9 @@ struct TodoEditorView: View {
                 .fontWeight(.bold)
                 .disabled(cleanTitle.isEmpty || isBusy)
             }
-            .foregroundStyle(Color.accentPurple)
+            .foregroundStyle(Color.brandAccent)
         }
+        .bubbleTopBar()
         .frame(minHeight: 44)
         .padding(.horizontal, BubbleLayout.pagePadding)
         .padding(.top, 8)
@@ -126,11 +127,12 @@ struct TodoEditorView: View {
                 .tint(.successGreen)
 
             if hasDate {
-                HStack(spacing: 12) {
+                AdaptiveRow {
                     VStack(alignment: .leading, spacing: 7) {
                         fieldLabel("日期")
                         DatePicker("日期", selection: $dueDate, displayedComponents: .date)
                             .labelsHidden()
+                            .bubbleDatePicker()
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(11)
@@ -141,6 +143,7 @@ struct TodoEditorView: View {
                         if hasTime {
                             DatePicker("时间", selection: $dueTime, displayedComponents: .hourAndMinute)
                                 .labelsHidden()
+                                .bubbleDatePicker()
                         } else {
                             Button("未设置") { hasTime = true }
                                 .foregroundStyle(Color.bubbleMuted)
@@ -198,7 +201,7 @@ struct TodoEditorView: View {
                     } label: {
                         Text(isCompleted ? "已完成" : "标记完成")
                             .font(.caption.weight(.bold))
-                            .foregroundStyle(isCompleted ? Color.bubbleInk : Color.accentPurple)
+                            .foregroundStyle(isCompleted ? Color.bubbleInk : Color.brandAccent)
                             .padding(.horizontal, 13)
                             .padding(.vertical, 8)
                             .background(

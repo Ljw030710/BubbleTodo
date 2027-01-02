@@ -315,6 +315,19 @@ final class TodoDomainTests: XCTestCase {
         XCTAssertEqual(sections.first?.items.first?.title, "上午事项")
     }
 
+    func testOverdueItemsSortByDayBeforeTime() throws {
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 12)))
+        let items = [
+            TodoItem(title: "昨天早上", dueDay: "2026-12-30", dueTimeMinutes: 9 * 60),
+            TodoItem(title: "月初晚上", dueDay: "2026-12-01", dueTimeMinutes: 18 * 60),
+            TodoItem(title: "月中全天", dueDay: "2026-12-10"),
+            TodoItem(title: "月初早上", dueDay: "2026-12-01", dueTimeMinutes: 8 * 60)
+        ]
+        let sections = TodoTimelineSection.build(from: items, now: now, calendar: calendar, showCompleted: false)
+        XCTAssertEqual(sections.map(\.id), ["overdue"])
+        XCTAssertEqual(sections.first?.items.map(\.title), ["月初早上", "月初晚上", "月中全天", "昨天早上"])
+    }
+
     @MainActor
     func testPersistenceFailureIsExposedInsteadOfUsingTemporaryStorage() {
         let bootstrapper = PersistenceBootstrapper {

@@ -13,7 +13,7 @@ struct Q8Frame: Sendable {
     var pixels: [UInt8]
     var lines = [Q8Line]()
     var ocrAvailable = true
-    var cancellationMentioned = false
+    var cancellations = [String]()
 
     init(_ image: CGImage) throws {
         guard image.width > 0, image.height > 0 else { throw Q8Error.image }
@@ -45,9 +45,7 @@ struct Q8Frame: Sendable {
         }
         for obs in (request.results ?? []).sorted(by: { $0.boundingBox.midY > $1.boundingBox.midY }) {
             guard let text = obs.topCandidates(1).first else { continue }
-            if text.string.range(of: "取消|不用|不去|作废|撤销|改由|换人|别去|已经办", options: .regularExpression) != nil {
-                cancellationMentioned = true
-            }
+            if Q8Evidence.mentionsCancellation(text.string) { cancellations.append(text.string) }
             let box = obs.boundingBox
             let x0 = max(0,Int(box.minX * Double(w))), x1 = min(w,Int(box.maxX * Double(w)))
             let y0 = max(0,Int((1 - box.maxY) * Double(h))), y1 = min(h,Int((1 - box.minY) * Double(h)))
@@ -83,13 +81,87 @@ enum Q8Evidence {
     private static let unsure = "不取消|别取消|不用取消|没取消|要不要|是否|再看看|待定|还没|大概|如果|也许|可能|暂时|好像|尽量|再商量|能否|可不可以|可以吗|[?？]|已经完成|已经办好|已收到"
     private static let changed = "改到|改成|调整到|推迟到|挪到|提前到|延到|改为"
 
-    static func collect(_ lines: [Q8Line], clock: Q8Clock) -> [TodoDraft]? {
+    private static let dropped = "取消|不用|不去|作废|撤销|改由|换人|别去|已经办"
+    // Courtesies and negated cancellations. The lookbehinds keep questions such as
+    // “要不取消吧” and “能不能取消” as warnings.
+    private static let harmless = "不用(?:谢|客气|担心|着急|急)|(?<!要)(?:不|别|没|没有)取消|(?<![要能会用])不[要能会用]取消|不必取消"
+
+    /// What the green bubbles prove, and what they mention without a full date and time.
+    struct Proof {
+        let drafts: [TodoDraft]
+        /// Titles cancelled in the text, or whole lines that hand an item to someone else.
+        let removed: Set<String>
+        let untimed: [String]
+    }
+
+    static func mentionsCancellation(_ text: String) -> Bool {
+        text.precomposedStringWithCompatibilityMapping.dropQ8(#"\s+"#).dropQ8(harmless).matchesQ8(dropped)
+    }
+
+    /// Length of the longest run shared by an item's object and `text`, ignoring the leading
+    /// verb so that “提交报告” and “提交材料” are unrelated. Runs under two characters are noise.
+    static func overlap(_ title: String, _ text: String) -> Int {
+        let object = title.dropQ8("^(?:" + verb + ")")
+        let a = Array(object.count < 2 ? title : object)
+        let b = Array(text.precomposedStringWithCompatibilityMapping.dropQ8(#"\s+"#))
+        var best = 0
+        var previous = [Int](repeating: 0, count: b.count + 1)
+        for x in a {
+            var row = [Int](repeating: 0, count: b.count + 1)
+            for (j, y) in b.enumerated() where x == y {
+                row[j + 1] = previous[j] + 1
+                best = max(best, row[j + 1])
+            }
+            previous = row
+        }
+        return best < 2 ? 0 : best
+    }
+
+    /// Model items the proof does not cover. They stay visible instead of vanishing:
+    /// selected when a green bubble mentions them, otherwise left for the user to pick.
+    static func unverified(_ raw: [TodoDraft], against proof: Proof) -> [TodoDraft] {
+        let known = proof.drafts.map(\.title) + proof.removed
+        return raw.compactMap { item in
+            let explained = known.map { overlap(item.title, $0) }.max() ?? 0
+            let mentioned = proof.untimed.map { overlap(item.title, $0) }.max() ?? 0
+            let sameSlot = proof.drafts.contains {
+                $0.dueDay == item.dueDay && $0.dueTimeMinutes == item.dueTimeMinutes
+            }
+            guard mentioned > explained || (explained == 0 && !sameSlot) else { return nil }
+            var kept = item
+            kept.concern = .unverified
+            kept.isPreselected = mentioned > explained
+            return kept
+        }
+    }
+
+    /// Unselects only the items a cancellation names. If a cancellation cannot be tied to any
+    /// item (“那个不用去了”), every item is left for the user to pick.
+    static func flagCancelled(_ drafts: [TodoDraft], by lines: [String], removed: Set<String>) -> [TodoDraft] {
+        var flagged = Set<UUID>()
+        for line in lines {
+            let named = drafts.filter { overlap($0.title, line) > 0 }
+            if named.isEmpty && removed.contains(where: { overlap($0, line) > 0 }) { continue }
+            flagged.formUnion((named.isEmpty ? drafts : named).map(\.id))
+        }
+        return drafts.map { draft in
+            guard flagged.contains(draft.id) else { return draft }
+            var draft = draft
+            draft.concern = .possiblyCancelled
+            draft.isPreselected = false
+            return draft
+        }
+    }
+
+    static func collect(_ lines: [Q8Line], clock: Q8Clock) -> Proof? {
         let calendar = clock.calendar
         guard let anchor = clock.anchor, calendar.isDate(anchor, inSameDayAs: clock.captured),
               let pattern = try? NSRegularExpression(pattern: #"(今天|明天|后天|\d{1,2}月\d{1,2}[日号])("# + hour + #")(?!\d)"#),
               let hm = try? NSRegularExpression(pattern: hour) else { return nil }
         var found = false
         var plan = [String: TodoDraft]()
+        var removed = Set<String>()
+        var untimed = [String]()
         for line in lines {
             let s = line.text.precomposedStringWithCompatibilityMapping.dropQ8(#"\s+"#).trimQ8("。,!;")
             if s.isEmpty { continue }
@@ -106,13 +178,18 @@ enum Q8Evidence {
                 if s.matchesQ8(#"\d[:点]"#) { return nil }
                 let names = plan.keys.filter { s.contains($0) }
                 if names.count > 1 { return nil }
-                if let name = names.first { plan[name] = nil }
-                else if !s.matchesQ8("是你去|交给你|不归我") { return nil }
+                if let name = names.first {
+                    plan[name] = nil
+                    removed.insert(name)
+                }
+                else if s.matchesQ8("是你去|交给你|不归我") { removed.insert(s) }
+                else { return nil }
                 continue
             }
             let range = NSRange(s.startIndex..., in: s)
             guard let match = pattern.firstMatch(in: s, range: range) else {
                 if s.matchesQ8(hour + "|[一二三四五六七八九十0-9]点|改到|改成|挪到|改为|另约") { return nil }
+                untimed.append(s)
                 continue
             }
             let ns = s as NSString
@@ -128,12 +205,14 @@ enum Q8Evidence {
                 if plan[title] == nil { return nil }
             } else if let old = plan[title], old.dueDay != day || old.dueTimeMinutes != minute { return nil }
             plan[title] = TodoDraft(title: title, dueDay: day, dueTimeMinutes: minute)
+            removed.remove(title)
             found = true
         }
         guard found, plan.count <= 3 else { return nil }
-        return plan.values.sorted {
+        let drafts = plan.values.sorted {
             ($0.dueDay ?? "", $0.dueTimeMinutes ?? 0, $0.title) < ($1.dueDay ?? "", $1.dueTimeMinutes ?? 0, $1.title)
         }
+        return Proof(drafts: drafts, removed: removed, untimed: untimed)
     }
 
     private static func action(_ left: String, _ right: String) -> String? {

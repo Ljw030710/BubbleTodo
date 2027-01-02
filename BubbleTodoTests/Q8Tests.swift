@@ -41,11 +41,70 @@ final class Q8Tests: XCTestCase {
         let t = try clock("2026-03-30T12:00:00+08:00")
         let lines = ["提交场地申请我选明天10:45去","送去作品登记表我选3月31日14:00去","提交场地申请取消了"]
             .map { Q8Line(text: $0, green: 0.85, confidence: 1) }
-        let corrected = try Q8Engine.reconcile(pair, lines: lines, clock: t, cancelled: true)
+        let corrected = try Q8Engine.reconcile(pair, lines: lines, clock: t, cancellations: ["提交场地申请取消了"])
         XCTAssertTrue(corrected.cancellationMentioned)
         XCTAssertEqual(corrected.drafts.map(\.title), ["送去作品登记表"])
+        XCTAssertEqual(corrected.drafts.map(\.isPreselected), [true])
         let extra = Q8Line(text: "送去作品登记表不取消", green: 0.9, confidence: 1)
         XCTAssertNil(Q8Evidence.collect(lines + [extra], clock: t))
+    }
+
+    private func green(_ texts: String...) -> [Q8Line] {
+        texts.map { Q8Line(text: $0, green: 0.85, confidence: 1) }
+    }
+
+    func testItemsWithoutAClockTimeSurviveTextCorrection() throws {
+        let t = try clock("2026-03-30T12:00:00+08:00")
+        let raw = Data(#"{"items":[{"title":"买牛奶","date":"2026-03-31","time":null,"note":""},{"title":"提交报告","date":"2026-04-01","time":"09:00","note":""},{"title":"和小李开会","date":"2026-04-02","time":null,"note":""}]}"#.utf8)
+        let result = try Q8Engine.reconcile(raw, lines: green("明天我去买牛奶", "后天09:30提交报告"), clock: t)
+
+        // The text still corrects the time it proves, and nothing disappears.
+        XCTAssertEqual(result.drafts.map(\.title), ["提交报告", "买牛奶", "和小李开会"])
+        XCTAssertEqual(result.drafts.map(\.dueTimeMinutes), [570, nil, nil])
+        XCTAssertEqual(result.drafts.map(\.dueDay), ["2026-04-01", "2026-03-31", "2026-04-02"])
+        XCTAssertEqual(result.drafts.map(\.concern), [nil, .unverified, .unverified])
+        // Only the item a green bubble mentions is selected for the user.
+        XCTAssertEqual(result.drafts.map(\.isPreselected), [true, true, false])
+        XCTAssertTrue(result.summary.contains("有 2 条未能用气泡文字核对"))
+    }
+
+    func testTextCorrectionStillDropsCancelledAndRewordedItems() throws {
+        let t = try clock("2026-03-30T12:00:00+08:00")
+        let cancelled = try Q8Engine.reconcile(pair, lines: green("提交场地申请我选明天10:45去",
+            "送去作品登记表我选明天14:00去", "提交场地申请取消了"), clock: t, cancellations: ["提交场地申请取消了"])
+        XCTAssertEqual(cancelled.drafts.map(\.title), ["送去作品登记表"])
+        XCTAssertEqual(cancelled.drafts.map(\.isPreselected), [true])
+
+        let handedOver = try Q8Engine.reconcile(pair, lines: green("提交场地申请是你去", "送去作品登记表我选明天14:00去"), clock: t)
+        XCTAssertEqual(handedOver.drafts.map(\.title), ["送去作品登记表"])
+
+        let raw = Data(#"{"items":[{"title":"还蓝牙音箱","date":"2026-03-31","time":"12:15","note":""}]}"#.utf8)
+        let reworded = try Q8Engine.reconcile(raw, lines: green("好的", "归还蓝牙音箱明天19:45去"), clock: t)
+        XCTAssertEqual(reworded.drafts.map(\.title), ["归还蓝牙音箱"])
+        XCTAssertEqual(reworded.drafts.map(\.dueTimeMinutes), [1185])
+    }
+
+    func testCourtesiesAreNotCancellations() {
+        for text in ["不用谢", "不用 客气", "不用担心", "不用着急", "活动不取消", "放心，没取消", "别取消", "不会取消的"] {
+            XCTAssertFalse(Q8Evidence.mentionsCancellation(text), text)
+        }
+        for text in ["会议取消了", "明天不用去了", "要不取消吧", "能不能取消", "要不要取消", "我不去了", "改由小李负责",
+                     "不用谢，不过会议取消了"] {
+            XCTAssertTrue(Q8Evidence.mentionsCancellation(text), text)
+        }
+    }
+
+    func testCancellationOnlyUnselectsTheItemItNames() throws {
+        let t = try clock("2026-03-30T12:00:00+08:00")
+        let named = try Q8Engine.reconcile(pair, lines: [], clock: t, cancellations: ["场地申请不用交了"])
+        XCTAssertEqual(named.drafts.map(\.isPreselected), [false, true])
+        XCTAssertEqual(named.drafts.map(\.concern), [.possiblyCancelled, nil])
+
+        // A cancellation that names nothing could mean any item.
+        let vague = try Q8Engine.reconcile(pair, lines: [], clock: t, cancellations: ["那个不用去了"])
+        XCTAssertEqual(vague.drafts.map(\.isPreselected), [false, false])
+        let none = try Q8Engine.reconcile(pair, lines: [], clock: t)
+        XCTAssertEqual(none.drafts.map(\.isPreselected), [true, true])
     }
 
     func testLowConfidenceIntroductionDoesNotHideRescheduledItem() throws {
@@ -54,7 +113,7 @@ final class Q8Tests: XCTestCase {
         let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
         let frame = try Q8Frame(image)
         let stamp = try clock("2026-03-30T10:00:00+08:00")
-        let entries = try XCTUnwrap(Q8Evidence.collect(frame.lines, clock: stamp), String(describing: frame.lines))
+        let entries = try XCTUnwrap(Q8Evidence.collect(frame.lines, clock: stamp), String(describing: frame.lines)).drafts
         XCTAssertEqual(entries.map(\.title), ["领取参会证","归还蓝牙音箱"])
         XCTAssertEqual(entries.compactMap(\.dueTimeMinutes), [570,1185])
         let lowTrustAction = Q8Line(text: "归还钥匙明天12:00", green: 0.9, confidence: 0.5)

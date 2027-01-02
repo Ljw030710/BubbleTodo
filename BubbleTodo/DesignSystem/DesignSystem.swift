@@ -6,6 +6,7 @@ extension Color {
     static let brandCream = Color("BrandCream")
     static let brandYellow = Color("BrandYellow")
     static let accentCyan = Color("AccentCyan")
+    /// Decorative fills only. Text and links use `brandAccent`.
     static let accentPurple = Color("AccentPurple")
     static let brandOrange = Color("BrandOrange")
     static let successGreen = Color("SuccessGreen")
@@ -17,6 +18,8 @@ extension Color {
     static let bubbleSurface = Color("BubbleSurface")
     static let bubbleField = Color("BubbleField")
     static let bubbleLine = Color("BubbleLine")
+    /// Orange dark enough for text. `brandOrange` is for icons and tints only.
+    static let bubbleWarning = Color("BubbleWarning")
     static let bubbleDanger = Color("BubbleDanger")
     static let completedGray = Color("CompletedGray")
     static let welcomeCoral = Color("WelcomeCoral")
@@ -37,17 +40,18 @@ struct PrimaryActionButtonStyle: ButtonStyle {
         configuration.label
             .font(.headline.weight(.bold))
             .foregroundStyle(Color.bubbleOnYellow.opacity(isEnabled ? 1 : 0.45))
+            .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: BubbleLayout.primaryHeight)
             .padding(.horizontal, 18)
-            .background(
-                Color.primaryButtonFill.opacity(isEnabled ? (configuration.isPressed ? 0.82 : 1) : 0.42),
-                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-            )
-            .shadow(
-                color: Color.brandOrange.opacity(isEnabled ? 0.28 : 0),
-                radius: configuration.isPressed ? 1 : 0,
-                y: configuration.isPressed ? 1 : 4
-            )
+            .background {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Color.primaryButtonFill.opacity(isEnabled ? (configuration.isPressed ? 0.82 : 1) : 0.42))
+                    .shadow(
+                        color: Color.brandOrange.opacity(isEnabled ? 0.28 : 0),
+                        radius: configuration.isPressed ? 1 : 0,
+                        y: configuration.isPressed ? 1 : 4
+                    )
+            }
             .offset(y: configuration.isPressed ? 2 : 0)
             .scaleEffect(reduceMotion ? 1 : (configuration.isPressed ? 0.985 : 1))
             .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: configuration.isPressed)
@@ -64,15 +68,15 @@ struct SecondaryActionButtonStyle: ButtonStyle {
             .foregroundStyle(Color.bubbleInk.opacity(isEnabled ? 1 : 0.42))
             .frame(minHeight: 46)
             .padding(.horizontal, 16)
-            .background(
-                Color.bubbleSurface.opacity(configuration.isPressed ? 0.76 : 1),
-                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-            )
+            .background {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Color.bubbleSurface.opacity(configuration.isPressed ? 0.76 : 1))
+                    .shadow(color: Color.bubbleInk.opacity(0.07), radius: 5, y: 3)
+            }
             .overlay {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .stroke(Color.bubbleLine.opacity(0.55), lineWidth: 1)
             }
-            .shadow(color: Color.bubbleInk.opacity(0.07), radius: 5, y: 3)
             .scaleEffect(reduceMotion ? 1 : (configuration.isPressed ? 0.98 : 1))
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)
     }
@@ -84,15 +88,11 @@ struct BrandCardModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(padding)
-            .background(
-                Color.bubbleSurface,
-                in: RoundedRectangle(cornerRadius: BubbleLayout.cardRadius, style: .continuous)
-            )
+            .bubbleSurface(cornerRadius: BubbleLayout.cardRadius)
             .overlay {
                 RoundedRectangle(cornerRadius: BubbleLayout.cardRadius, style: .continuous)
                     .stroke(Color.bubbleLine.opacity(0.45), lineWidth: 1)
             }
-            .shadow(color: Color.bubbleInk.opacity(0.09), radius: 7, y: 4)
     }
 }
 
@@ -101,9 +101,48 @@ extension View {
         modifier(BrandCardModifier(padding: padding))
     }
 
+    /// The shadow belongs to the shape. Applied to the whole view it would also blur
+    /// behind every text and field inside the card.
+    func bubbleSurface(
+        cornerRadius: CGFloat,
+        shadowOpacity: Double = 0.09,
+        shadowRadius: CGFloat = 7,
+        shadowY: CGFloat = 4
+    ) -> some View {
+        background {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(Color.bubbleSurface)
+                .shadow(color: Color.bubbleInk.opacity(shadowOpacity), radius: shadowRadius, y: shadowY)
+        }
+    }
+
+    /// Top bars have a fixed width to share, so they stop growing where system bars do.
+    func bubbleTopBar() -> some View {
+        dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    /// Compact date pickers never wrap or shrink, so beyond this size they push the page
+    /// wider than the screen.
+    func bubbleDatePicker() -> some View {
+        dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    }
+
     func bubblePage() -> some View {
         foregroundStyle(Color.bubbleInk)
             .background(Color.brandCream.ignoresSafeArea())
+    }
+}
+
+/// Side by side when it fits, stacked when large text or a narrow screen would clip it.
+struct AdaptiveRow<Content: View>: View {
+    var spacing: CGFloat = 12
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: spacing) { content }
+            VStack(alignment: .leading, spacing: spacing) { content }
+        }
     }
 }
 
@@ -243,8 +282,7 @@ struct BubbleTopButton: View {
             .foregroundStyle(Color.bubbleInk)
             .frame(minHeight: 40)
             .padding(.horizontal, 13)
-            .background(Color.bubbleSurface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-            .shadow(color: Color.bubbleInk.opacity(0.07), radius: 5, y: 2)
+            .bubbleSurface(cornerRadius: 13, shadowOpacity: 0.07, shadowRadius: 5, shadowY: 2)
         }
         .buttonStyle(.plain)
     }

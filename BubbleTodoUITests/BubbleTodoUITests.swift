@@ -62,6 +62,61 @@ final class BubbleTodoUITests: XCTestCase {
     }
 
     @MainActor
+    func testOverdueItemShowsItsDate() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-TestInMemoryTimeline", "-disable-notification-prompt",
+                               "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+
+        let create = app.buttons["手动新建一条"]
+        XCTAssertTrue(create.waitForExistence(timeout: 5))
+        create.tap()
+        let titleField = app.textFields["要做什么？"]
+        XCTAssertTrue(titleField.waitForExistence(timeout: 3))
+        titleField.tap()
+        titleField.typeText("归还蓝牙音箱")
+        app.switches["设置日期"].switches.firstMatch.tap()
+        // The time defaults to the current minute, which has already started, so it is overdue.
+        app.buttons["未设置"].tap()
+        let parts = Calendar.current.dateComponents([.month, .day], from: .now)
+        app.buttons["保存待办"].tap()
+
+        XCTAssertTrue(app.staticTexts["已逾期"].waitForExistence(timeout: 5))
+        let day = "\(parts.month ?? 0)月\(parts.day ?? 0)日"
+        let card = app.buttons["todoReviewed"]
+        XCTAssertTrue(card.label.contains(day), card.label)
+        capture("逾期待办显示日期")
+    }
+
+    @MainActor
+    func testEditorFitsTheScreenAtTheLargestTextSize() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-TestInMemoryTimeline", "-disable-notification-prompt",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+                               "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+
+        let create = app.buttons["手动新建一条"]
+        XCTAssertTrue(create.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !create.isHittable { app.swipeUp() }
+        create.tap()
+        let dateSwitch = app.switches["设置日期"].switches.firstMatch
+        XCTAssertTrue(dateSwitch.waitForExistence(timeout: 3))
+        dateSwitch.tap()
+
+        let screen = app.windows.firstMatch.frame
+        let picker = app.datePickers.firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 3))
+        for (name, element) in [("标题", app.textFields["要做什么？"]), ("日期开关", dateSwitch),
+                                ("日期", picker), ("保存", app.buttons["保存待办"])] {
+            XCTAssertTrue(element.exists, name)
+            XCTAssertGreaterThanOrEqual(element.frame.minX, screen.minX, name)
+            XCTAssertLessThanOrEqual(element.frame.maxX, screen.maxX, name)
+        }
+        capture("最大字号编辑页")
+    }
+
+    @MainActor
     func testShortcutGuideIsReachable() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-TestInMemoryTimeline", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]

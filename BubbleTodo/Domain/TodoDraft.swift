@@ -1,5 +1,20 @@
 import Foundation
 
+/// Why a candidate deserves a second look before it is saved.
+enum DraftConcern: Hashable, Sendable {
+    /// Reported by the model, but the bubble text neither confirms nor contradicts it.
+    case unverified
+    /// The chat mentions a cancellation or handover that may refer to this item.
+    case possiblyCancelled
+
+    var label: String {
+        switch self {
+        case .unverified: "待核对"
+        case .possiblyCancelled: "可能已取消"
+        }
+    }
+}
+
 struct TodoDraft: Identifiable, Hashable, Sendable {
     var id: UUID = UUID()
     var title: String
@@ -7,6 +22,8 @@ struct TodoDraft: Identifiable, Hashable, Sendable {
     var dueTimeMinutes: Int?
     var note: String
     var modelVersion: String?
+    var concern: DraftConcern?
+    var isPreselected = true
 
     init(
         id: UUID = UUID(),
@@ -68,6 +85,11 @@ enum TodoDate {
                 .day()
                 .weekday(.wide)
         )
+    }
+
+    static func compactDay(_ day: String, locale: Locale = .autoupdatingCurrent) -> String {
+        guard let date = date(from: day) else { return day }
+        return date.formatted(.dateTime.locale(locale).month().day())
     }
 
     static func displayTime(_ minutes: Int) -> String {

@@ -38,7 +38,7 @@ struct ShortcutGuideView: View {
             .padding(.horizontal, BubbleLayout.pagePadding)
             .padding(.top, 10)
             .padding(.bottom, 12)
-            .background(Color.brandCream.opacity(0.97))
+            .background(Color.brandCream)
         }
     }
 
@@ -52,6 +52,7 @@ struct ShortcutGuideView: View {
                 Spacer()
             }
         }
+        .bubbleTopBar()
         .padding(.horizontal, BubbleLayout.pagePadding)
         .padding(.top, 12)
         .padding(.bottom, 10)
@@ -128,7 +129,7 @@ struct ShortcutGuideView: View {
         VStack(alignment: .leading, spacing: 12) {
             sectionTitle("运行后在 App 中看到")
 
-            HStack(spacing: 8) {
+            AdaptiveRow(spacing: 8) {
                 statusPill("读取文字", color: .accentCyan.opacity(0.72))
                 statusPill("理解约定", color: .brandYellow, foreground: .bubbleOnYellow)
                 statusPill("确认保存", color: .successGreen.opacity(0.30))
@@ -218,7 +219,7 @@ struct ShortcutGuideView: View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
                 .font(.title3.weight(.semibold))
-                .foregroundStyle(Color.accentPurple)
+                .foregroundStyle(Color.brandAccent)
                 .frame(width: 38, height: 38)
                 .background(Color.accentPurple.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
 

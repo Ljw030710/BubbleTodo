@@ -149,7 +149,7 @@ struct ImportFlowView: View {
                         HStack {
                             Label("本机识别", systemImage: "cpu")
                                 .font(.footnote.bold())
-                                .foregroundStyle(Color.accentPurple)
+                                .foregroundStyle(Color.brandAccent)
                             Spacer()
                             Picker("聊天类型", selection: $viewModel.isGroup) {
                                 Text("私聊").tag(false)
@@ -164,6 +164,7 @@ struct ImportFlowView: View {
                                 Text(viewModel.isConversationDateConfirmed
                                     ? viewModel.conversationDate.formatted(date: .abbreviated, time: .shortened)
                                     : "确认对话和截图时间")
+                                    .multilineTextAlignment(.leading)
                                 Spacer()
                                 Image(systemName: "chevron.right").font(.caption)
                             }
@@ -186,11 +187,7 @@ struct ImportFlowView: View {
                             .frame(maxHeight: 470)
                             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                             .padding(8)
-                            .background(
-                                Color.bubbleSurface,
-                                in: RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            )
-                            .shadow(color: Color.bubbleInk.opacity(0.09), radius: 7, y: 4)
+                            .bubbleSurface(cornerRadius: 20)
                             .accessibilityLabel("所选聊天截图预览")
                     }
 
@@ -217,7 +214,7 @@ struct ImportFlowView: View {
             .padding(.horizontal, BubbleLayout.pagePadding)
             .padding(.top, 10)
             .padding(.bottom, 12)
-            .background(Color.brandCream.opacity(0.97))
+            .background(Color.brandCream)
         }
     }
 
@@ -234,7 +231,7 @@ struct ImportFlowView: View {
                             .brandCard(padding: 4)
                     }
 
-                    HStack(spacing: 8) {
+                    AdaptiveRow(spacing: 8) {
                         processingPill(index: 0, text: firstStatusText)
                         processingPill(index: 1, text: "理解约定")
                         processingPill(index: 2, text: "整理待办")
@@ -251,7 +248,7 @@ struct ImportFlowView: View {
                         viewModel.cancelProcessing()
                     }
                     .font(.body.weight(.bold))
-                    .foregroundStyle(Color.accentPurple)
+                    .foregroundStyle(Color.brandAccent)
                     .frame(minWidth: 80, minHeight: 44)
                 }
                 .frame(maxWidth: 560)
@@ -299,7 +296,7 @@ struct ImportFlowView: View {
             Text(text)
         }
         .font(.caption2.weight(.bold))
-        .foregroundStyle(isActive || isComplete ? Color.bubbleInk : Color.bubbleMuted)
+        .foregroundStyle(isActive ? Color.bubbleOnYellow : isComplete ? Color.bubbleInk : Color.bubbleMuted)
         .padding(.horizontal, 9)
         .padding(.vertical, 8)
         .background(
@@ -360,6 +357,7 @@ struct ImportFlowView: View {
                 }
             }
         }
+        .bubbleTopBar()
         .padding(.horizontal, BubbleLayout.pagePadding)
         .padding(.top, 12)
         .padding(.bottom, 10)
@@ -478,8 +476,7 @@ private struct ScanningScreenshot: View {
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .padding(8)
-            .background(Color.bubbleSurface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .shadow(color: Color.bubbleInk.opacity(0.09), radius: 7, y: 4)
+            .bubbleSurface(cornerRadius: 20)
             .task {
                 guard !reduceMotion else { return }
                 progress = -0.15
@@ -514,8 +511,10 @@ private struct DateAnchorSheet: View {
                             .onChange(of: captured) { _, value in
                                 if date > value { date = value }
                             }
+                            .bubbleDatePicker()
                         DatePicker("最后一条消息", selection: $date, in: ...captured,
                                    displayedComponents: [.date, .hourAndMinute])
+                            .bubbleDatePicker()
                         Text("时区 · " + TimeZone.current.identifier)
                             .font(.caption).foregroundStyle(Color.bubbleMuted)
                     }

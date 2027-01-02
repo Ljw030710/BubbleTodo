@@ -76,7 +76,8 @@ struct TimelineView: View {
                         .timelineListRow(top: 10, bottom: 6)
 
                     ForEach(Array(section.items.enumerated()), id: \.element.id) { index, item in
-                        timelineItemRow(item, isLastInSection: index == section.items.count - 1)
+                        timelineItemRow(item, showsDay: ["overdue", "completed"].contains(section.id),
+                                        isLastInSection: index == section.items.count - 1)
                             .timelineListRow(top: 6, bottom: index == section.items.count - 1 ? 14 : 6)
                     }
                 }
@@ -145,12 +146,13 @@ struct TimelineView: View {
                     showingSettings = true
                 }
             }
+            .bubbleTopBar()
 
             Text("泡泡待办")
                 .font(.system(.largeTitle, design: .rounded, weight: .bold))
                 .accessibilityAddTraits(.isHeader)
 
-            HStack(spacing: 9) {
+            AdaptiveRow(spacing: 9) {
                 BubblePill(text: "今天 \(todayCount) 项", color: .accentCyan.opacity(0.72))
                 BubblePill(text: "本周 \(weekCount) 项", color: .accentPurple.opacity(0.34))
             }
@@ -195,8 +197,8 @@ struct TimelineView: View {
         }
     }
 
-    private func timelineItemRow(_ item: TodoItem, isLastInSection: Bool) -> some View {
-        TimelineTaskCard(item: item) {
+    private func timelineItemRow(_ item: TodoItem, showsDay: Bool, isLastInSection: Bool) -> some View {
+        TimelineTaskCard(item: item, showsDay: showsDay) {
             toggleCompletion(item)
         } open: {
             editingItem = item
@@ -271,7 +273,7 @@ struct TimelineView: View {
             }
             .buttonStyle(.borderless)
             .font(.subheadline.weight(.bold))
-            .foregroundStyle(Color.accentPurple)
+            .foregroundStyle(Color.brandAccent)
             .frame(minHeight: 44)
         }
         .frame(maxWidth: .infinity)
@@ -322,7 +324,7 @@ struct TimelineView: View {
                     Spacer()
                     Button("撤销", action: undoDelete)
                         .font(.subheadline.bold())
-                        .foregroundStyle(Color.accentPurple)
+                        .foregroundStyle(Color.brandAccent)
                 }
                 .brandCard(padding: 12)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -333,7 +335,7 @@ struct TimelineView: View {
                     Spacer()
                     Button("撤销", action: undoCompletion)
                         .font(.subheadline.bold())
-                        .foregroundStyle(Color.accentPurple)
+                        .foregroundStyle(Color.brandAccent)
                 }
                 .brandCard(padding: 12)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -355,10 +357,12 @@ struct TimelineView: View {
                 .frame(minHeight: 34)
             }
         }
+        // Pinned over the list, so it must leave room for the todos themselves.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .padding(.horizontal, BubbleLayout.pagePadding)
         .padding(.top, 10)
         .padding(.bottom, 8)
-        .background(Color.brandCream.opacity(0.97))
+        .background(Color.brandCream)
     }
 
     private func toggleCompletion(_ item: TodoItem) {
@@ -530,8 +534,11 @@ private extension View {
 
 private struct TimelineTaskCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let item: TodoItem
+    /// Sections that mix several days need the date next to the time.
+    let showsDay: Bool
     let toggle: () -> Void
     let open: () -> Void
 
@@ -557,19 +564,25 @@ private struct TimelineTaskCard: View {
 
             Button(action: open) {
                 VStack(alignment: .leading, spacing: 7) {
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    titleLayout {
                         Text(item.title)
                             .font(.body.weight(.bold))
                             .foregroundStyle(item.isCompleted ? Color.completedGray : Color.bubbleInk)
                             .strikethrough(item.isCompleted)
                             .multilineTextAlignment(.leading)
-                            .lineLimit(2)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
 
-                        Spacer(minLength: 0)
-
-                        Text(timeText)
-                            .font(.subheadline.weight(.bold).monospacedDigit())
-                            .foregroundStyle(item.isCompleted ? Color.completedGray : Color.bubbleInk)
+                        dueLayout {
+                            if showsDay, let day = item.dueDay {
+                                Text(TodoDate.compactDay(day))
+                                    .font(.caption.weight(.semibold))
+                            }
+                            Text(timeText)
+                                .font(.subheadline.weight(.bold).monospacedDigit())
+                        }
+                        .fixedSize()
+                        .foregroundStyle(item.isCompleted ? Color.completedGray : Color.bubbleInk)
                     }
 
                     if !item.note.isEmpty {
@@ -582,7 +595,7 @@ private struct TimelineTaskCard: View {
                     if item.needsReview {
                         Label("待核对", systemImage: "exclamationmark.circle")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(Color.brandOrange)
+                            .foregroundStyle(Color.bubbleWarning)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -594,6 +607,19 @@ private struct TimelineTaskCard: View {
             .accessibilityIdentifier(item.needsReview ? "todoNeedsReview" : "todoReviewed")
         }
         .brandCard(padding: 14)
+    }
+
+    // At accessibility sizes the date moves below the title, so neither squeezes the other.
+    private var titleLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))
+    }
+
+    private var dueLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(VStackLayout(alignment: .trailing, spacing: 2))
     }
 
     private var timeText: String {

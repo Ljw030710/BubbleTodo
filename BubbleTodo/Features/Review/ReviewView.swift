@@ -9,7 +9,7 @@ private struct ReviewRow: Identifiable {
     init(draft: TodoDraft) {
         id = draft.id
         self.draft = draft
-        isSelected = true
+        isSelected = draft.isPreselected
     }
 }
 
@@ -45,11 +45,7 @@ struct ReviewView: View {
         self.importID = importID
         self.onSaved = onSaved
         self.onDiscard = onDiscard
-        _rows = State(initialValue: drafts.map {
-            var row = ReviewRow(draft: $0)
-            if q8?.cancellationMentioned == true { row.isSelected = false }
-            return row
-        })
+        _rows = State(initialValue: drafts.map(ReviewRow.init(draft:)))
     }
 
     private var selectedCount: Int {
@@ -88,7 +84,7 @@ struct ReviewView: View {
                     if let q8 {
                         Label(q8.summary, systemImage: q8.cancellationMentioned ? "exclamationmark.triangle.fill" : "cpu")
                             .font(.subheadline.weight(.medium))
-                            .foregroundStyle(q8.cancellationMentioned ? Color.brandOrange : Color.accentPurple)
+                            .foregroundStyle(q8.cancellationMentioned ? Color.bubbleWarning : Color.brandAccent)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .brandCard(padding: 14)
                             .accessibilityIdentifier("q8Result")
@@ -114,7 +110,7 @@ struct ReviewView: View {
                     } label: {
                         Label("添加一条", systemImage: "plus")
                             .font(.subheadline.weight(.bold))
-                            .foregroundStyle(Color.accentPurple)
+                            .foregroundStyle(Color.brandAccent)
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .disabled(isSaving)
@@ -166,6 +162,7 @@ struct ReviewView: View {
                 Spacer()
             }
         }
+        .bubbleTopBar()
         .padding(.horizontal, BubbleLayout.pagePadding)
         .padding(.top, 12)
         .padding(.bottom, 10)
@@ -228,7 +225,7 @@ struct ReviewView: View {
         .padding(.horizontal, BubbleLayout.pagePadding)
         .padding(.top, 10)
         .padding(.bottom, 12)
-        .background(Color.brandCream.opacity(0.97))
+        .background(Color.brandCream)
     }
 
     private func saveSelected() {
@@ -280,7 +277,7 @@ private struct ReviewCandidateCard: View {
                     if row.isSelected {
                         Image(systemName: "checkmark")
                             .font(.caption.weight(.black))
-                            .foregroundStyle(Color.bubbleInk)
+                            .foregroundStyle(Color.bubbleOnYellow)
                     }
                 }
                 .frame(width: 28, height: 28)
@@ -296,16 +293,24 @@ private struct ReviewCandidateCard: View {
                         .foregroundStyle(Color.bubbleInk)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .lineLimit(3)
+                        .opacity(contentOpacity)
 
                     Button("编辑", action: edit)
                         .font(.subheadline.weight(.bold))
-                        .foregroundStyle(Color.accentPurple)
+                        .foregroundStyle(Color.brandAccent)
                         .frame(minWidth: 44, minHeight: 32)
                 }
 
-                HStack(spacing: 9) {
-                    draftValue(icon: "calendar", text: row.draft.dueDay.map(compactDisplayDay) ?? "待安排")
+                AdaptiveRow(spacing: 9) {
+                    draftValue(icon: "calendar", text: row.draft.dueDay.map { TodoDate.compactDay($0) } ?? "待安排")
                     draftValue(icon: "clock", text: row.draft.dueTimeMinutes.map(TodoDate.displayTime) ?? "未设置")
+                }
+                .opacity(contentOpacity)
+
+                if let concern = row.draft.concern {
+                    Label(concern.label, systemImage: "exclamationmark.circle")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.bubbleWarning)
                 }
 
                 if !row.draft.note.isEmpty {
@@ -313,10 +318,10 @@ private struct ReviewCandidateCard: View {
                         .font(.subheadline)
                         .foregroundStyle(Color.bubbleMuted)
                         .lineLimit(3)
+                        .opacity(contentOpacity)
                 }
             }
         }
-        .opacity(row.isSelected ? 1 : 0.58)
         .brandCard(padding: 15)
         .contextMenu {
             Button(action: edit) {
@@ -328,6 +333,9 @@ private struct ReviewCandidateCard: View {
         }
     }
 
+    // Dims what will not be saved. The concern label stays readable: it explains why.
+    private var contentOpacity: Double { row.isSelected ? 1 : 0.58 }
+
     private func draftValue(icon: String, text: String) -> some View {
         Label(text, systemImage: icon)
             .font(.caption.weight(.semibold))
@@ -337,11 +345,6 @@ private struct ReviewCandidateCard: View {
             .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
             .padding(.horizontal, 10)
             .background(Color.bubbleField, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-    }
-
-    private func compactDisplayDay(_ day: String) -> String {
-        guard let date = TodoDate.date(from: day) else { return day }
-        return date.formatted(.dateTime.locale(.autoupdatingCurrent).month().day())
     }
 }
 
@@ -386,10 +389,11 @@ private struct DraftEditorView: View {
                             .tint(.successGreen)
 
                         if hasDate {
-                            HStack(spacing: 12) {
+                            AdaptiveRow {
                                 compactDateField(title: "日期", picker: AnyView(
                                     DatePicker("日期", selection: $dueDate, displayedComponents: .date)
                                         .labelsHidden()
+                                        .bubbleDatePicker()
                                 ))
 
                                 compactDateField(title: "时间", picker: AnyView(
@@ -397,6 +401,7 @@ private struct DraftEditorView: View {
                                         if hasTime {
                                             DatePicker("时间", selection: $dueTime, displayedComponents: .hourAndMinute)
                                                 .labelsHidden()
+                                                .bubbleDatePicker()
                                         } else {
                                             Button("未设置") { hasTime = true }
                                                 .foregroundStyle(Color.bubbleMuted)
@@ -446,8 +451,9 @@ private struct DraftEditorView: View {
                     .fontWeight(.bold)
                     .disabled(cleanTitle.isEmpty)
             }
-            .foregroundStyle(Color.accentPurple)
+            .foregroundStyle(Color.brandAccent)
         }
+        .bubbleTopBar()
         .frame(minHeight: 44)
         .padding(.horizontal, BubbleLayout.pagePadding)
         .padding(.top, 8)
@@ -481,6 +487,7 @@ private struct DraftEditorView: View {
         updated.dueDay = hasDate ? TodoDate.dayString(from: dueDate) : nil
         updated.dueTimeMinutes = hasDate && hasTime ? TodoDate.minutes(from: dueTime) : nil
         updated.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        updated.concern = nil // The user has just checked it.
         onSave(updated)
         dismiss()
     }

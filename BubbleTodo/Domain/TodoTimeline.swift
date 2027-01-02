@@ -94,6 +94,8 @@ struct TodoTimelineSection: Identifiable {
     }
 
     private static func sortItems(_ lhs: TodoItem, _ rhs: TodoItem) -> Bool {
+        // The overdue section spans several days; "yyyy-MM-dd" sorts chronologically.
+        if let left = lhs.dueDay, let right = rhs.dueDay, left != right { return left < right }
         switch (lhs.dueTimeMinutes, rhs.dueTimeMinutes) {
         case let (left?, right?):
             if left != right { return left < right }

@@ -48,7 +48,7 @@ struct SettingsView: View {
                         } label: {
                             HStack(spacing: 10) {
                                 Image(systemName: "square.stack.3d.up.fill")
-                                    .foregroundStyle(Color.accentPurple)
+                                    .foregroundStyle(Color.brandAccent)
                                 Text("查看快捷指令完整流程")
                                     .font(.subheadline.weight(.bold))
                                 Spacer()
@@ -96,7 +96,7 @@ struct SettingsView: View {
                                 Text("提前 15 分钟").tag(15)
                                 Text("提前 30 分钟").tag(30)
                             }
-                            .tint(.accentPurple)
+                            .tint(.brandAccent)
                         }
                         .frame(minHeight: 34)
                         Text("仅对设置了日期或时间的未完成待办生效；首次设置时间时会请求系统通知权限。")
@@ -180,6 +180,7 @@ struct SettingsView: View {
                     .disabled(isClearing)
             }
         }
+        .bubbleTopBar()
         .padding(.horizontal, BubbleLayout.pagePadding)
         .padding(.top, 12)
         .padding(.bottom, 10)

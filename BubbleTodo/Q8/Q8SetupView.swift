@@ -67,7 +67,7 @@ struct Q8SetupView: View {
                     Label(model.sourceLabel, systemImage: model.plan?.onBackup == true
                           ? "arrow.triangle.2.circlepath" : "network")
                         .font(.caption.weight(.medium))
-                        .foregroundStyle(model.plan?.onBackup == true ? Color.accentPurple : Color.bubbleMuted)
+                        .foregroundStyle(model.plan?.onBackup == true ? Color.brandAccent : Color.bubbleMuted)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("setup.provider")
                     Divider()
@@ -77,8 +77,12 @@ struct Q8SetupView: View {
                         Toggle("仅在 Wi-Fi 下下载", isOn: $model.wifiOnly)
                             .font(.subheadline.weight(.medium)).tint(.successGreen)
                         if model.phase == .ready {
-                            Label("已安装 · 可离线使用", systemImage: "checkmark.circle.fill")
-                                .foregroundStyle(Color.successGreen).font(.footnote.bold())
+                            Label {
+                                Text("已安装 · 可离线使用")
+                            } icon: {
+                                Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.successGreen)
+                            }
+                            .font(.footnote.bold())
                         }
                     }
                 }
